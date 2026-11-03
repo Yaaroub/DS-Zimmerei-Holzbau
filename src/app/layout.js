@@ -7,10 +7,9 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 
 import { CookieConsentProvider } from "@/components/cookies/CookieConsentProvider";
 import CookieBanner from "@/components/cookies/CookieBanner";
+import { business, siteUrl, socialProfiles } from "@/lib/business";
 
-const siteUrl = "https://ds-zimmerei-holzbau.de";
-const siteName = "DS Zimmerei & Holzbau";
-const mapsUrl = "https://maps.app.goo.gl/Ge7ckiZnhL4XQAmY9";
+const siteName = business.name;
 
 const description =
   "DS Zimmerei & Holzbau – Meisterbetrieb für Zimmerei, Dacharbeiten, Dachsanierung und individuellen Holzbau in Schleswig-Holstein. Aus Grebin für Plön, Kiel und Umgebung.";
@@ -65,8 +64,8 @@ export const metadata = {
 
   icons: {
     icon: [
-      { url: "/favicon.ico" },
-      { url: "/ds-logo.svg", type: "image/svg+xml" },
+      { url: "/favicon.ico", sizes: "96x96", type: "image/x-icon" },
+      { url: "/favicon-96.png", sizes: "96x96", type: "image/png" },
     ],
     apple: [
       {
@@ -86,21 +85,18 @@ const businessSchema = {
   name: siteName,
   url: siteUrl,
   image: `${siteUrl}/og-image.jpg`,
+  logo: `${siteUrl}/ds-logo.png`,
 
-  telephone: "+491729759134",
-  email: "kontakt@ds-zimmerei-holzbau.de",
+  telephone: business.telephone,
+  email: business.email,
 
   address: {
     "@type": "PostalAddress",
-    streetAddress: "Behler Weg 11",
-    postalCode: "24329",
-    addressLocality: "Grebin",
-    addressRegion: "Schleswig-Holstein",
-    addressCountry: "DE",
+    ...business.address,
   },
 
-  hasMap: mapsUrl,
-  sameAs: [mapsUrl],
+  hasMap: business.mapsUrl,
+  sameAs: socialProfiles.map(({ href }) => href),
 
   areaServed: { "@type": "AdministrativeArea", name: "Schleswig-Holstein" },
 

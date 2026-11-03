@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
+import Image from "@/components/SmartImage";
 
 export default function DetailAtlas({ image, details, title }) {
   const [active, setActive] = useState(0);

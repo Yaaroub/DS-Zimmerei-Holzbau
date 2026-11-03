@@ -1,8 +1,9 @@
 "use client";
 
-import Image from "next/image";
+import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import AnimatedLogo from "@/components/AnimatedLogo";
 
 const links = [
   { href: "/leistungen", label: "Leistungen" },
@@ -14,10 +15,31 @@ const links = [
 
 export default function Navbar() {
   const pathname = usePathname();
+  useEffect(() => {
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let frame = 0;
+    const update = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        document.documentElement.style.setProperty("--saw-angle", reducedMotion.matches ? "0deg" : `${window.scrollY * 0.12}deg`);
+        frame = 0;
+      });
+    };
+
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    reducedMotion.addEventListener("change", update);
+    return () => {
+      window.removeEventListener("scroll", update);
+      reducedMotion.removeEventListener("change", update);
+      window.cancelAnimationFrame(frame);
+      document.documentElement.style.removeProperty("--saw-angle");
+    };
+  }, []);
   return <header className="site-header">
     <div className="site-topline"><span>Zimmerermeister Dennis Steckel · Grebin / Schleswig-Holstein</span><a href="tel:+491729759134">Anrufen: 0172 9759134</a></div>
     <div className="page-wrap site-header-inner">
-      <Link href="/" className="brand-mark" aria-label="DS Zimmerei & Holzbau – Startseite"><Image src="/ds-logo-128.webp" alt="" width={66} height={66} priority /><span className="brand-text"><strong>DS ZIMMEREI &amp; HOLZBAU</strong><small>DENNIS STECKEL · MEISTERBETRIEB</small></span><span className="brand-mobile">DS ZIMMEREI</span></Link>
+      <Link href="/" className="brand-mark" aria-label="DS Zimmerei & Holzbau – Startseite"><AnimatedLogo sizes="60px" preload /><span className="brand-text"><strong>DS ZIMMEREI &amp; HOLZBAU</strong><small>DENNIS STECKEL · MEISTERBETRIEB</small></span><span className="brand-mobile">DS ZIMMEREI</span></Link>
       <nav className="desktop-nav" aria-label="Hauptnavigation">{links.map(({ href, label }) => <Link key={href} href={href} aria-current={pathname === href || (href !== "/kontakt" && pathname.startsWith(`${href}/`)) ? "page" : undefined}>{label}</Link>)}</nav>
       <Link href="/kontakt" className="header-cta">Projekt besprechen</Link>
       <details className="mobile-menu">

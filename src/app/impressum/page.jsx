@@ -1,11 +1,12 @@
 // src/app/impressum/page.jsx
 import ImpressumSection from "@/components/ImpressumSection";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = {
-  title: "Impressum – DS Zimmerei & Holzbau",
-  description:
-    "Impressum von DS Zimmerei & Holzbau – rechtliche Pflichtangaben gemäß § 5 TMG und § 55 RStV.",
-};
+export const metadata = pageMetadata({
+  title: "Impressum",
+  description: "Impressum von DS Zimmerei & Holzbau mit den Angaben zum Meisterbetrieb und Kontaktmöglichkeiten.",
+  path: "/impressum",
+});
 
 export default function ImpressumPage() {
   return (

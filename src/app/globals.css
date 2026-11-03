@@ -195,6 +195,9 @@ h1 em,h2 em,.footer-brand em { font-family:Georgia,serif; font-weight:400; lette
 .footer-top a:not(.footer-brand),.footer-bottom a,.footer-bottom button { color:#e7eee8; text-decoration:none; font-size:.87rem; }
 .footer-top a:hover,.footer-bottom a:hover,.footer-bottom button:hover { color:#fff; }
 .footer-top p { color:#bdcdc2; line-height:1.7; font-size:.87rem; }
+.footer-social { display:flex; flex-wrap:wrap; gap:10px 22px; padding-top:12px; }
+.site-footer .footer-social-link { display:inline-flex; align-items:center; gap:9px; min-height:44px; font-size:.85rem; }
+.footer-social-link svg { flex:none; color:var(--accent); }
 .footer-bottom { display:flex; flex-wrap:wrap; gap:20px 35px; align-items:center; justify-content:space-between; border-top:1px solid #476158; padding-top:20px; color:#aebfb4; font-size:.74rem; }
 .footer-bottom div { display:flex; flex-wrap:wrap; gap:18px; }.footer-bottom a,.footer-bottom button { font-size:.74rem; }
 .footer-bottom button { padding:0; background:none; border:0; cursor:pointer; }
@@ -398,3 +401,69 @@ body { background:#faf9f4; }
 .comparison-range::-moz-range-thumb { width:16px; height:16px; border:6px solid #faf9f4; border-radius:50%; background:var(--forest); box-shadow:0 1px 7px #102b2544; }
 .comparison-range:focus-visible { outline:2px solid var(--forest); outline-offset:2px; }
 .comparison figcaption { margin-top:2px; }
+
+/* Ausreichend große Tippflächen für die mobile Bedienung. */
+@media (max-width:780px) {
+  .detail-hero h1 { max-width:100%; font-size:clamp(2.5rem,11vw,5rem); overflow-wrap:anywhere; }
+  a.text-link,.hero-second,.guide-related a { min-height:44px; padding-top:9px; padding-bottom:9px; }
+  .breadcrumbs a { display:inline-flex; align-items:center; min-height:44px; }
+  .site-footer .footer-top>div { gap:3px; }
+  .site-footer .footer-top a:not(.footer-brand),.site-footer .footer-bottom a,.site-footer .footer-bottom button { display:inline-flex; align-items:center; min-height:44px; }
+  .site-footer .footer-bottom div { gap:0 18px; }
+  #kontakt button,#kontakt select,#kontakt input:not([type="checkbox"]) { min-height:44px; }
+  #kontakt input:not([type="checkbox"]),#kontakt select,#kontakt textarea { font-size:16px; }
+  #kontakt input[type="checkbox"] { width:20px; height:20px; flex:none; }
+  #kontakt input[type="checkbox"] + label { display:inline-flex; align-items:center; min-height:44px; padding-block:8px; }
+  #kontakt a,main a[href^="tel:"],main a[href^="mailto:"] { display:inline-flex; align-items:center; min-height:44px; }
+  .cookie-banner button,.cookie-settings button { min-height:44px; }
+  .cookie-settings>.relative { max-height:calc(100dvh - 32px); overflow-y:auto; -webkit-overflow-scrolling:touch; }
+  .cookie-settings label { min-height:44px; }
+  .cookie-settings input[type="checkbox"] { width:20px; height:20px; }
+}
+
+/* Lesbarer Salbei-Akzent auch auf den hellen Projekt- und Leistungsflächen. */
+.eyebrow { color:#4c6a42; }
+.editorial-intro h2 em,.editorial-portfolio .section-head h2 em,.editorial-services .section-head h2 em,.editorial-portrait h2 em,.editorial-region h2 em { color:#60704f; }
+.editorial-project-copy small,.editorial-service-number { color:#4c6051; }
+.editorial-comparison p:not(.eyebrow),.editorial-comparison .comparison figcaption { color:#4c6051; }
+
+/* Das Sägeblatt bewegt sich im Original-Logo, während Schriftzug und Dach ruhig bleiben. */
+.animated-logo { position:relative; display:block; width:60px; height:60px; flex:none; overflow:hidden; background:#2b2b2b; }
+.animated-logo-wheel-window { position:absolute; inset:0; overflow:hidden; clip-path:inset(58% 0 0); }
+.animated-logo-wheel { display:block; width:100%; height:100%; transform:rotate(var(--saw-angle,0deg)); transform-origin:50% 50%; }
+.animated-logo .animated-logo-top { display:block; width:100%; height:100%; padding:0; background:none; object-fit:cover; clip-path:inset(0 0 42% 0); }
+.brand-mark .animated-logo { width:60px; height:60px; border-radius:2px; }
+.footer-brand .animated-logo { width:72px; height:72px; }
+.editorial-portrait-logo .animated-logo { width:100%; height:100%; }
+@media (max-width:780px) { .brand-mark .animated-logo { width:55px; height:55px; } }
+@media (max-width:560px) { .brand-mark .animated-logo { width:49px; height:49px; } }
+@media (prefers-reduced-motion:reduce) { .animated-logo-wheel { transform:none; } }
+
+/* Ein klares Schriftbild ohne zusätzliche Font-Dateien oder Ladeverzögerung. */
+:root { --font-sans:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; --font-serif:Georgia,"Times New Roman",serif; }
+body { font-family:var(--font-sans); }
+.home-hero h1 { font-family:var(--font-sans); letter-spacing:-.075em; }
+h1 em,h2 em,.footer-brand em,.editorial-quote em { font-family:var(--font-serif); }
+
+/* Die Serifenschrift setzt Akzente; die übrigen Abschnittstitel bleiben ruhig. */
+.editorial-portfolio .section-head h2 em,
+.editorial-services .section-head h2 em,
+.editorial-comparison h2 em,
+.editorial-region h2 em,
+.final-cta h2 em { font-family:inherit; font-style:normal; font-weight:inherit; letter-spacing:inherit; }
+
+/* Kleine Beschriftungen und längere Texte bleiben auch auf dem Handy lesbar. */
+.site-topline { font-size:.7rem; letter-spacing:.08em; }
+.brand-mark small { font-size:.66rem; letter-spacing:.08em; }
+.hero-overline { font-size:.72rem; letter-spacing:.15em; }
+.intro-strip span { font-size:.72rem; letter-spacing:.1em; }
+.editorial-intro-bottom p,.editorial-portrait p:not(.eyebrow),.editorial-region p:not(.eyebrow) { font-size:1rem; line-height:1.75; }
+.editorial-project-copy small,.archive-project-info small,.editorial-service-number,.portfolio-foot>span,.editorial-quote small,.region-places span { font-size:.72rem; }
+.archive-project-label,.archive-project-compare { font-size:.7rem; }
+@media (max-width:560px) {
+  .site-topline { font-size:.68rem; }
+  .brand-mark .brand-mobile { font-size:.8rem; }
+  .hero-overline { font-size:.68rem; }
+  .intro-strip span { font-size:.66rem; }
+  .archive-project-label,.archive-project-compare { font-size:.66rem; }
+}

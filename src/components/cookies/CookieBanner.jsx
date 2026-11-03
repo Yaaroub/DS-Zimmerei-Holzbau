@@ -19,11 +19,11 @@ export default function CookieBanner() {
   return (
     <>
       {show && (
-        <div className="fixed inset-x-0 bottom-0 z-[60] p-4">
+        <div className="cookie-banner fixed inset-x-0 bottom-0 z-[60] p-4">
           <div className="mx-auto max-w-4xl rounded-2xl border border-white/10 bg-black/90 p-4 text-white shadow-xl backdrop-blur">
             <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
               <div className="space-y-1">
-                <p className="text-sm font-semibold">🍪 Cookie- &amp; Inhalte-Hinweis</p>
+                <p className="text-sm font-semibold">Cookies &amp; externe Inhalte</p>
                 <p className="text-xs text-white/80">
                   Wir verwenden notwendige Cookies für den Betrieb. Externe Inhalte (z.B. Google Maps) werden erst nach
                   Zustimmung geladen. Es findet kein Tracking durch uns statt.
@@ -73,7 +73,7 @@ function CookieInfoModal({ onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-end justify-center p-4 md:items-center" onMouseDown={onBackdrop}>
+    <div className="cookie-settings fixed inset-0 z-[70] flex items-end justify-center p-4 md:items-center" onMouseDown={onBackdrop}>
       <div className="absolute inset-0 bg-black/60" />
 
       <div className="relative w-full max-w-2xl rounded-2xl border border-white/10 bg-zinc-950 p-5 text-white shadow-2xl">

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Image from "next/image";
+import Image from "@/components/SmartImage";
 import ProjectCard from "@/components/ProjectCard";
 import { projects } from "@/lib/siteContent";
 

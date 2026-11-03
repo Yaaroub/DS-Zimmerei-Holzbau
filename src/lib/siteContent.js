@@ -1,4 +1,4 @@
-export const siteUrl = "https://ds-zimmerei-holzbau.de";
+export { siteUrl } from "./business";
 
 const photo = (src, alt, caption) => ({ src, alt, caption });
 

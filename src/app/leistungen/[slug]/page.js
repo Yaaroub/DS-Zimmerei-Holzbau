@@ -1,8 +1,9 @@
-import Image from "next/image";
+import Image from "@/components/SmartImage";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import ProjectCard from "@/components/ProjectCard";
 import { getService, projects, services, siteUrl } from "@/lib/siteContent";
+import { breadcrumbSchema, pageMetadata } from "@/lib/seo";
 
 export function generateStaticParams() { return services.map(({ slug }) => ({ slug })); }
 
@@ -11,7 +12,7 @@ export async function generateMetadata({ params }) {
   const service = getService(slug);
   if (!service) return {};
   const description = `${service.intro} Echte Beispiele und Antworten von DS Zimmerei & Holzbau aus Grebin.`;
-  return { title: service.title, description, alternates: { canonical: `/leistungen/${slug}` }, openGraph: { title: service.title, description, url: `/leistungen/${slug}`, images: [service.image] } };
+  return pageMetadata({ title: service.title, description, path: `/leistungen/${slug}`, image: service.image, imageAlt: service.title });
 }
 
 export default async function ServicePage({ params }) {
@@ -19,7 +20,10 @@ export default async function ServicePage({ params }) {
   const service = getService(slug);
   if (!service) notFound();
   const related = service.projects.map((projectSlug) => projects.find((project) => project.slug === projectSlug)).filter(Boolean);
-  const schema = { "@context": "https://schema.org", "@type": "Service", name: service.title, description: service.intro, provider: { "@id": `${siteUrl}/#business` }, areaServed: { "@type": "AdministrativeArea", name: "Schleswig-Holstein" }, url: `${siteUrl}/leistungen/${slug}` };
+  const schema = { "@context": "https://schema.org", "@graph": [
+    { "@type": "Service", name: service.title, description: service.intro, provider: { "@id": `${siteUrl}/#business` }, areaServed: { "@type": "AdministrativeArea", name: "Schleswig-Holstein" }, url: `${siteUrl}/leistungen/${slug}` },
+    breadcrumbSchema([{ name: "Start", path: "/" }, { name: "Leistungen", path: "/leistungen" }, { name: service.title, path: `/leistungen/${slug}` }]),
+  ] };
   return <main>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />
     <header className="detail-hero"><div className="detail-hero-image"><Image src={service.image} alt="" fill priority sizes="100vw" /></div><div className="detail-hero-shade" /><div className="page-wrap detail-hero-inner"><nav className="breadcrumbs" aria-label="Brotkrumen"><Link href="/">Start</Link><span>/</span><Link href="/leistungen">Leistungen</Link><span>/</span><span>{service.title}</span></nav><p className="eyebrow">{service.kicker} / Leistung</p><h1>{service.title}</h1><p>{service.intro}</p><Link href="/kontakt" className="button button-light">Vorhaben besprechen</Link></div></header>

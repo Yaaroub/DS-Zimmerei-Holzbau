@@ -1,11 +1,12 @@
 // src/app/datenschutz/page.jsx
 import DatenschutzSection from "@/components/DatenschutzSection";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = {
-  title: "Datenschutz – DS Zimmerei & Holzbau",
-  description:
-    "Datenschutz­erklärung von DS Zimmerei & Holzbau gemäß DSGVO. Informationen zur Verarbeitung personenbezogener Daten.",
-};
+export const metadata = pageMetadata({
+  title: "Datenschutz",
+  description: "Datenschutzerklärung von DS Zimmerei & Holzbau mit Informationen zur Verarbeitung personenbezogener Daten.",
+  path: "/datenschutz",
+});
 
 export default function DatenschutzPage() {
   return (

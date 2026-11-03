@@ -5,12 +5,13 @@ import ProjekteSection from "@/components/ProjekteSection";
 import BeforeAfter from "@/components/BeforeAfter";
 import AboutVisual from "@/components/AboutVisual";
 import { projects } from "@/lib/siteContent";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = {
-  title: "Zimmerei, Dach & Holzbau aus Grebin bei Plön",
+export const metadata = pageMetadata({
+  title: "DS Zimmerei & Holzbau | Zimmerei aus Grebin bei Plön",
   description: "DS Zimmerei & Holzbau: Meisterbetrieb für Dachsanierung, Holzbau, Fassaden und Innenausbau in Schleswig-Holstein. Leistungen und echte Projekte entdecken.",
-  alternates: { canonical: "/" },
-};
+  path: "/",
+});
 
 export default function HomePage() {
   const comparison = projects.find((project) => project.slug === "carport-geraeteschuppen");

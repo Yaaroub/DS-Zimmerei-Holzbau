@@ -1,10 +1,11 @@
-import Image from "next/image";
+import Image from "@/components/SmartImage";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import BeforeAfter from "@/components/BeforeAfter";
 import DetailAtlas from "@/components/DetailAtlas";
 import ProjectCard from "@/components/ProjectCard";
 import { getProject, projects, services, siteUrl } from "@/lib/siteContent";
+import { breadcrumbSchema, pageMetadata } from "@/lib/seo";
 
 export function generateStaticParams() { return projects.map(({ slug }) => ({ slug })); }
 
@@ -13,7 +14,7 @@ export async function generateMetadata({ params }) {
   const project = getProject(slug);
   if (!project) return {};
   const description = `${project.lead} Fotodokumentation von DS Zimmerei & Holzbau${project.location ? ` in ${project.location}` : ""}.`;
-  return { title: project.title, description, alternates: { canonical: `/projekte/${slug}` }, openGraph: { title: project.title, description, url: `/projekte/${slug}`, images: [project.images[project.coverIndex || 0].src] } };
+  return pageMetadata({ title: project.title, description, path: `/projekte/${slug}`, image: project.images[project.coverIndex || 0].src, imageAlt: project.title });
 }
 
 export default async function ProjectPage({ params }) {
@@ -23,7 +24,10 @@ export default async function ProjectPage({ params }) {
   const cover = project.images[project.coverIndex || 0];
   const relatedServices = project.services.map((serviceSlug) => services.find((service) => service.slug === serviceSlug)).filter(Boolean);
   const otherProjects = projects.filter((item) => item.slug !== slug).slice(0, 3);
-  const schema = { "@context": "https://schema.org", "@type": "CreativeWork", name: project.title, description: project.lead, url: `${siteUrl}/projekte/${slug}`, image: project.images.map((image) => `${siteUrl}${image.src}`), creator: { "@id": `${siteUrl}/#business` }, ...(project.location ? { contentLocation: { "@type": "Place", name: project.location } } : {}) };
+  const schema = { "@context": "https://schema.org", "@graph": [
+    { "@type": "CreativeWork", name: project.title, description: project.lead, url: `${siteUrl}/projekte/${slug}`, image: project.images.map((image) => `${siteUrl}${image.src}`), creator: { "@id": `${siteUrl}/#business` }, ...(project.location ? { contentLocation: { "@type": "Place", name: project.location } } : {}) },
+    breadcrumbSchema([{ name: "Start", path: "/" }, { name: "Projekte", path: "/projekte" }, { name: project.title, path: `/projekte/${slug}` }]),
+  ] };
   return <main>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />
     <header className="detail-hero project-hero"><div className="detail-hero-image"><Image src={cover.src} alt={cover.alt} fill priority sizes="100vw" /></div><div className="detail-hero-shade" /><div className="page-wrap detail-hero-inner"><nav className="breadcrumbs" aria-label="Brotkrumen"><Link href="/">Start</Link><span>/</span><Link href="/projekte">Projekte</Link><span>/</span><span>{project.title}</span></nav><p className="eyebrow">{project.category} {project.location ? `· ${project.location}` : ""}</p><h1>{project.title}</h1><p>{project.lead}</p><a href="#projektbericht" className="button button-light">Projekt entdecken ↓</a></div></header>

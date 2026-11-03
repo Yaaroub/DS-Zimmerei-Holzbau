@@ -1,4 +1,5 @@
-import Image from "next/image";
+import Image from "@/components/SmartImage";
+import AnimatedLogo from "@/components/AnimatedLogo";
 
 export default function AboutVisual({ priority = false }) {
   return (
@@ -11,7 +12,7 @@ export default function AboutVisual({ priority = false }) {
         sizes="(max-width: 800px) 100vw, 50vw"
       />
       <div className="editorial-portrait-logo">
-        <Image src="/ds-logo.svg" alt="DS Zimmerei & Holzbau Logo" fill sizes="(max-width: 560px) 100px, 150px" />
+        <AnimatedLogo src="/ds-logo-340.webp" sizes="(max-width: 560px) 100px, 150px" label="DS Zimmerei & Holzbau Logo" />
       </div>
     </div>
   );

@@ -5,51 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import InquiryAssistant from "@/components/InquiryAssistant";
 import { useCookieConsent } from "@/components/cookies/CookieConsentProvider";
-
-/**
- * ✅ Local SEO / NAP Daten (BITTE anpassen)
- * - Wenn keine Straße öffentlich: streetAddress leer lassen oder entfernen
- * - Geo nur, wenn korrekt
- */
-const BUSINESS = {
-  name: "DS Zimmerei & Holzbau",
-  url: "https://ds-zimmerei-holzbau.de",
-  telephone: "+491729759134",
-  email: "kontakt@ds-zimmerei-holzbau.de",
-
-  // Optional / empfohlen:
-  address: {
-    streetAddress: "", // z.B. "Behler Weg 11"
-    postalCode: "24329",
-    addressLocality: "Grebin",
-    addressRegion: "Schleswig-Holstein",
-    addressCountry: "DE",
-  },
-
-  // Optional: wenn du die Coordinates sicher kennst (sonst rauslassen)
-  geo: {
-    latitude: 54.19458047243291,
-    longitude: 10.483522811669367,
-  },
-
-  // Optional: Öffnungszeiten (wenn du welche hast)
-  openingHours: [
-    // "Mo-Fr 07:00-17:00",
-  ],
-
-  // Optional: bediente Orte / Bereich
-  serviceAreaText:
-    "Schleswig-Holstein – u.a. Kiel, Lübeck, Plön, Rendsburg, Neumünster, Elmshorn, Norderstedt & Umgebung",
-};
-
-function JsonLd({ data }) {
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
-    />
-  );
-}
+import { business as BUSINESS } from "@/lib/business";
 
 function GoogleMapEmbed() {
   const { effective, acceptAll } = useCookieConsent();
@@ -143,86 +99,6 @@ export default function KontaktSection() {
     ],
     []
   );
-
-  // ✅ JSON-LD: LocalBusiness
-  const localBusinessJsonLd = useMemo(() => {
-    const hasStreet = Boolean(BUSINESS.address?.streetAddress?.trim());
-
-    const address = {
-      "@type": "PostalAddress",
-      ...(hasStreet ? { streetAddress: BUSINESS.address.streetAddress } : {}),
-      postalCode: BUSINESS.address.postalCode,
-      addressLocality: BUSINESS.address.addressLocality,
-      addressRegion: BUSINESS.address.addressRegion,
-      addressCountry: BUSINESS.address.addressCountry,
-    };
-
-    const data = {
-      "@context": "https://schema.org",
-      "@type": "LocalBusiness",
-      name: BUSINESS.name,
-      url: BUSINESS.url,
-      telephone: BUSINESS.telephone,
-      email: BUSINESS.email,
-      address,
-      ...(BUSINESS.geo?.latitude && BUSINESS.geo?.longitude
-        ? {
-            geo: {
-              "@type": "GeoCoordinates",
-              latitude: BUSINESS.geo.latitude,
-              longitude: BUSINESS.geo.longitude,
-            },
-          }
-        : {}),
-      // Optional: Öffnungszeiten
-      ...(BUSINESS.openingHours?.length
-        ? { openingHours: BUSINESS.openingHours }
-        : {}),
-      // ContactPoint (hilft bei Rich Results)
-      contactPoint: [
-        {
-          "@type": "ContactPoint",
-          telephone: BUSINESS.telephone,
-          contactType: "customer service",
-          availableLanguage: ["de"],
-        },
-      ],
-      // Optional: Service Area als Text (kein perfekter Standard, aber nützlich)
-      areaServed: BUSINESS.serviceAreaText,
-    };
-
-    return data;
-  }, []);
-
-  /**
-   * Optional: FAQ Schema (nur nutzen, wenn du wirklich FAQs auf der Seite anzeigst)
-   * Wenn du später FAQ-Accordion hast, sag Bescheid → wir koppeln das exakt.
-   */
-  // const faqJsonLd = useMemo(
-  //   () => ({
-  //     "@context": "https://schema.org",
-  //     "@type": "FAQPage",
-  //     mainEntity: [
-  //       {
-  //         "@type": "Question",
-  //         name: "Wie schnell bekomme ich eine Rückmeldung?",
-  //         acceptedAnswer: {
-  //           "@type": "Answer",
-  //           text: "In der Regel melden wir uns zeitnah mit Rückfragen oder einem unverbindlichen Angebot.",
-  //         },
-  //       },
-  //       {
-  //         "@type": "Question",
-  //         name: "Kann ich Fotos oder Dokumente mitsenden?",
-  //         acceptedAnswer: {
-  //           "@type": "Answer",
-  //           text: "Im Erstkontakt reicht eine kurze Beschreibung. Fotos/PDFs können Sie im Anschluss per E-Mail nachreichen.",
-  //         },
-  //       },
-  //     ],
-  //   }),
-  //   []
-  // );
 
   const validate = (payload) => {
     if (!payload.name?.trim()) return "Bitte geben Sie Ihren Namen an.";
@@ -355,11 +231,6 @@ export default function KontaktSection() {
         border-t border-brand-border
       "
     >
-      {/* ✅ Structured Data (Local SEO) */}
-      <JsonLd data={localBusinessJsonLd} />
-      {/* Optional: FAQ Schema */}
-      {/* <JsonLd data={faqJsonLd} /> */}
-
       <div className="max-w-7xl mx-auto mb-16">
         <InquiryAssistant onApply={(message) => {
           const form = formRef.current;
