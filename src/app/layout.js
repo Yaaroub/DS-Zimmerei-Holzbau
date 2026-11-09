@@ -7,7 +7,10 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 
 import { CookieConsentProvider } from "@/components/cookies/CookieConsentProvider";
 import CookieBanner from "@/components/cookies/CookieBanner";
+import SiteMotion from "@/components/SiteMotion";
 import { business, siteUrl, socialProfiles } from "@/lib/business";
+import { services } from "@/lib/siteContent";
+import { serviceArea } from "@/lib/serviceMeta";
 
 const siteName = business.name;
 
@@ -98,10 +101,22 @@ const businessSchema = {
   hasMap: business.mapsUrl,
   sameAs: socialProfiles.map(({ href }) => href),
 
-  areaServed: { "@type": "AdministrativeArea", name: "Schleswig-Holstein" },
+  geo: { "@type": "GeoCoordinates", latitude: 54.2006, longitude: 10.4966 },
+  areaServed: [
+    ...serviceArea.map((name) => ({ "@type": "City", name })),
+    { "@type": "AdministrativeArea", name: "Kreis Plön" },
+    { "@type": "AdministrativeArea", name: "Schleswig-Holstein" },
+  ],
+  founder: { "@type": "Person", name: "Dennis Steckel", jobTitle: "Zimmerermeister" },
+  knowsAbout: ["Zimmerei", "Dachsanierung", "Energetische Dachsanierung", "Holzweichfaserdämmung", "Dachstuhl", "Gauben", "Holzrahmenbau", "Holzfassaden", "Carports", "Außentreppen", "Innenausbau"],
+  hasOfferCatalog: {
+    "@type": "OfferCatalog",
+    name: "Leistungen",
+    itemListElement: services.map((service) => ({ "@type": "Offer", itemOffered: { "@type": "Service", name: service.title, url: `${siteUrl}/leistungen/${service.slug}` } })),
+  },
 
   description:
-    "Zimmerei, Dacharbeiten, Dachsanierung und individueller Holzbau in Schleswig-Holstein.",
+    "Zimmerei-Meisterbetrieb aus Grebin bei Plön: Dachsanierung, energetische Dachsanierung, Dachstühle und Gauben, Holzrahmenbau, Holzfassaden, Carports, Außentreppen und Innenausbau im Kreis Plön, in Kiel und Umgebung.",
 
 };
 
@@ -120,6 +135,7 @@ export default function RootLayout({ children }) {
         />
 
         <CookieConsentProvider>
+          <SiteMotion />
           <Navbar />
 
           {children}

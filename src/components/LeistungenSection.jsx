@@ -1,12 +1,61 @@
 import Link from "next/link";
+import Image from "@/components/SmartImage";
+import ServiceIcon from "@/components/ServiceIcon";
 import { services } from "@/lib/siteContent";
+import { serviceGroups, serviceMeta } from "@/lib/serviceMeta";
+
+export function ServiceTile({ service }) {
+  return (
+    <Link href={`/leistungen/${service.slug}`} className="service-tile">
+      <span className="service-tile-photo" aria-hidden="true">
+        <Image src={service.image} alt="" fill sizes="(max-width: 700px) 100vw, 33vw" />
+      </span>
+      <span className="service-tile-icon"><ServiceIcon slug={service.slug} /></span>
+      <span className="service-tile-copy">
+        <strong>{service.title}</strong>
+        <small>{serviceMeta[service.slug]?.short}</small>
+      </span>
+      <span className="service-tile-arrow" aria-hidden="true">→</span>
+    </Link>
+  );
+}
 
 export default function LeistungenSection({ full = false }) {
-  const visible = full ? services : [services[0], services[4], services[3], services[5]];
-  const teasers = ["Der Bestand bleibt. Das Dach wird neu gedacht.", "Eine Hülle mit Haltung.", "Raum schaffen. Natürlich mit Holz.", "Durchdachter Platz für den Alltag."];
-  return <section id="leistungen" className="editorial-services"><div className="page-wrap">
-    <div className="section-head"><div><p className="eyebrow">Leistungen / unsere Arbeitsbereiche</p><h2>Was wir können.<br /><em>Und warum es zählt.</em></h2></div><div><p>Vom Dach über die Fassade bis zur maßgefertigten Holzkonstruktion: Entscheidend ist das Zusammenspiel der Details.</p></div></div>
-    <div className="editorial-services-list">{visible.map((service, index) => <Link key={service.slug} href={`/leistungen/${service.slug}`} className="editorial-service-row"><span className="editorial-service-number">{String(index + 1).padStart(2, "0")}</span><span><strong>{service.title}</strong><small>{full ? service.intro : teasers[index]}</small></span><span className="editorial-service-more">Leistung ansehen</span></Link>)}</div>
-    {!full && <Link href="/leistungen" className="text-link">Alle neun Leistungen im Detail</Link>}
-  </div></section>;
+  if (full) {
+    return (
+      <section id="leistungen" className="services-overview">
+        <div className="page-wrap">
+          {serviceGroups.map((group) => {
+            const items = services.filter((service) => serviceMeta[service.slug]?.group === group);
+            return (
+              <div key={group} className="services-group">
+                <div className="services-group-head">
+                  <h2>{group}</h2>
+                  <span>{items.length} {items.length === 1 ? "Leistung" : "Leistungen"}</span>
+                </div>
+                <div className={`services-grid services-grid-${items.length}`}>
+                  {items.map((service) => <ServiceTile key={service.slug} service={service} />)}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section id="leistungen" className="editorial-services">
+      <div className="page-wrap">
+        <div className="section-head">
+          <div><p className="eyebrow">Leistungen / unsere Arbeitsbereiche</p><h2>Was wir können.<br /><em>Und warum es zählt.</em></h2></div>
+          <div><p>Vom Dach über die Fassade bis zur maßgefertigten Holzkonstruktion – alles aus einer Hand, vom Meister begleitet.</p></div>
+        </div>
+        <div className="services-grid services-grid-home">
+          {services.map((service) => <ServiceTile key={service.slug} service={service} />)}
+        </div>
+        <Link href="/leistungen" className="text-link">Alle Leistungen im Überblick</Link>
+      </div>
+    </section>
+  );
 }

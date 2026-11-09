@@ -1,9 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { Facebook, Instagram } from "lucide-react";
 import { business, socialProfiles } from "@/lib/business";
-import AnimatedLogo from "@/components/AnimatedLogo";
 
 const socialIcons = { Instagram, Facebook };
 
@@ -14,7 +14,7 @@ export default function Footer() {
         <div className="footer-top">
           <div>
             <Link href="/" className="footer-brand">
-              <AnimatedLogo sizes="72px" />
+              <Image src="/ds-logo-128.webp" alt="DS Zimmerei & Holzbau" width={72} height={72} />
               <span>Handwerk,<br /><em>das bleibt.</em></span>
             </Link>
             <p>Zimmerermeister Dennis Steckel<br />{business.address.streetAddress} · {business.address.postalCode} {business.address.addressLocality}</p>

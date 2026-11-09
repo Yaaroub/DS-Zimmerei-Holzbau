@@ -3,6 +3,7 @@ import sharp from "sharp";
 import { projects, services } from "../src/lib/siteContent.js";
 
 const sources = new Set([
+  "/dennis-steckel-werkstatt.webp",
   ...projects.flatMap((project) => project.images.map((image) => image.src)),
   ...services.map((service) => service.image),
 ]);

@@ -9,7 +9,7 @@ export default function Hero() {
       <div className="home-hero-content">
         <p className="hero-overline"><span className="hero-rule" /> Zimmerermeisterbetrieb · Grebin / Schleswig-Holstein</p>
         <h1>WIR BAUEN<br /><em>WAS BLEIBT.</em></h1>
-        <div className="hero-bottom"><div><p className="hero-lead">Holzbau, Dach &amp; Sanierung.<br />Mit Erfahrung. Mit Anspruch. Mit Handschrift.</p><div className="hero-actions"><Link href="/projekte" className="button button-light">Arbeiten entdecken</Link><Link href="/kontakt" className="hero-second">Projekt besprechen</Link></div></div><p className="hero-index">01 — 08<br />ECHTE PROJEKTE</p></div>
+        <div className="hero-bottom"><div><p className="hero-lead">Holzbau, Dach &amp; Sanierung.<br />Mit Erfahrung. Mit Anspruch. Mit Handschrift.</p><div className="hero-actions"><Link href="/projekte" className="button button-light">Arbeiten entdecken</Link><Link href="/kontakt" className="hero-second">Projekt besprechen</Link></div></div><p className="hero-index">AUSGEWÄHLTE<br />PROJEKTE</p></div>
       </div>
       <span className="hero-vertical">DAS HANDWERK HINTER DEM ERGEBNIS</span>
     </div>
