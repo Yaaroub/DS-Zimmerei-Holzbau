@@ -23,9 +23,8 @@ export const metadata = {
   applicationName: siteName,
 
   title: {
-    default:
-      "DS Zimmerei & Holzbau | Zimmerei & Dacharbeiten in Schleswig-Holstein",
-    template: "%s | DS Zimmerei & Holzbau",
+    default: "DS Zimmerei & Holzbau – Zimmerei in Grebin bei Plön",
+    template: "%s | DS Zimmerei",
   },
 
   description,
@@ -80,6 +79,16 @@ export const metadata = {
   },
 };
 
+const websiteSchema = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "@id": `${siteUrl}/#website`,
+  name: siteName,
+  url: siteUrl,
+  inLanguage: "de-DE",
+  publisher: { "@id": `${siteUrl}/#business` },
+};
+
 const businessSchema = {
   "@context": "https://schema.org",
   "@type": "HomeAndConstructionBusiness",
@@ -132,6 +141,10 @@ export default function RootLayout({ children }) {
               "\\u003c"
             ),
           }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema).replace(/</g, "\\u003c") }}
         />
 
         <CookieConsentProvider>

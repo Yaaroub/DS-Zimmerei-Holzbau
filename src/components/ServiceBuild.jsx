@@ -4,68 +4,97 @@ import BuildScene, { Labels, clamp, draw, drop, growX, growY, slide, stagger } f
 
 const range = (n) => Array.from({ length: n }, (_, i) => i);
 
-/* ---------- Dachaufbau im Querschnitt (für Dachsanierung & energetische Sanierung) ---------- */
-const RAFTERS = [150, 300, 450, 600, 750];
-function RoofStack({ s, mode }) {
-  const isEnergy = mode === "energy";
-  // Schritt-Zuordnung je nach Szene
-  const st = isEnergy
-    ? { cavity: s[1], vapour: s[2], board: s[3], membrane: s[4], counter: s[4], batten: s[5], tiles: s[5] }
-    : { cavity: 1, vapour: 1, board: 0, membrane: s[2], counter: s[3], batten: s[3], tiles: s[4] };
-  const old = isEnergy ? 0 : 1 - s[0];
-  const leak = isEnergy ? clamp(1 - 0.45 * st.cavity - 0.15 * st.vapour - 0.35 * st.board) : 0;
+/* ---------- Dachaufbau im Querschnitt (Dachsanierung & energetische Sanierung) ----------
+   Schichten von innen nach außen wie in Dennis' Skizze:
+   Innenbeplankung · Sparren mit Dämmung · Aufdopplung mit Dämmung · Sanierungsdampfbremse ·
+   Gutex-Aufsparrendämmung · Konterlattung · Traglattung · Ziegel */
+const RAFTERS = [170, 310, 450, 590, 730];
+const ROT = -12;
+const C = [500, 330];
+export const rot = ([x, y]) => {
+  const a = (ROT * Math.PI) / 180;
+  return [C[0] + (x - C[0]) * Math.cos(a) - (y - C[1]) * Math.sin(a), C[1] + (x - C[0]) * Math.sin(a) + (y - C[1]) * Math.cos(a)];
+};
+const at = (x, y) => rot([x, y]).map((v) => Math.round(v));
 
+export const ROOF_STEPS = [
+  { title: "Demontage", text: "Die alten Ziegel und die alte Lattung werden abgenommen." },
+  { title: "Tragwerk prüfen", text: "Jeder Sparren wird geprüft. Wo nötig, wird verstärkt oder ausgewechselt." },
+  { title: "Dämmung", text: "Der Sparrenquerschnitt wird gedämmt, ggf. mit zusätzlicher Aufdopplung. Die Sanierungsdampfbremse bildet den luftdichten Abschluss und wird mit den Außenwänden verklebt." },
+  { title: "Aufsparrendämmung", text: "Erhöht den Dämmquerschnitt, minimiert die Wärmebrücken über die Sparren und bildet gleichzeitig ein regensicheres Unterdach." },
+  { title: "Konter- und Traglattung", text: "Die Konterlattung schafft die Hinterlüftung, die Traglattung trägt die neuen Ziegel." },
+  { title: "Neueindeckung", text: "Zum Schluss wird das Dach neu eingedeckt." },
+];
+
+function RoofStack({ s, heat = false }) {
+  const leak = heat ? clamp(1 - 0.5 * s[2] - 0.4 * s[3] - 0.1 * s[5]) : 0;
+  const swap = s[1];
   return (
-    <g transform="rotate(-12 500 330)">
-      {/* Innenbekleidung + Dampfbremse */}
-      <rect x="110" y="452" width="780" height="12" className="bs-panel" style={{ opacity: isEnergy ? st.vapour : 1 }} />
-      <path d="M110 446 H890" pathLength="1" className="bs-membrane" style={draw(st.vapour)} />
-      {/* Zwischensparrendämmung */}
-      {RAFTERS.slice(0, -1).map((x, i) => (
-        <rect key={x} x={x + 40} y="300" width="110" height="140" fill="url(#bs-soft)" style={growY(stagger(st.cavity, i, 4))} />
-      ))}
-      {/* Sparren */}
-      {RAFTERS.map((x) => (
-        <rect key={x} x={x} y="296" width="40" height="148" className={!isEnergy && s[1] > 0 && s[1] < 1 ? "bs-wood is-check" : "bs-wood"} />
-      ))}
-      {!isEnergy && <rect x="450" y="262" width="40" height="34" className="bs-wood bs-new" style={drop(s[1], -60)} />}
-      {/* Aufsparrendämmung Holzweichfaser */}
-      {isEnergy && range(5).map((i) => (
-        <rect key={i} x={110 + i * 156} y="232" width="156" height="64" fill="url(#bs-fibre)" stroke="#8c6a3f" strokeWidth="1" style={drop(stagger(st.board, i, 5), -70)} />
-      ))}
-      {/* Unterdeckbahn */}
-      <path d={isEnergy ? "M100 226 H900" : "M100 290 H900"} pathLength="1" className="bs-membrane bs-membrane-out" style={draw(st.membrane)} />
-      {/* Konterlattung */}
-      {RAFTERS.map((x, i) => (
-        <rect key={x} x={x + 6} y={isEnergy ? 200 : 264} width="28" height="24" className="bs-wood" style={drop(stagger(st.counter, i, 5))} />
-      ))}
-      {/* Traglattung */}
-      {range(16).map((i) => (
-        <rect key={i} x={112 + i * 49} y={isEnergy ? 178 : 242} width="20" height="20" className="bs-wood-dark" style={drop(stagger(st.batten, i, 16), -30)} />
-      ))}
-      {/* Ziegel */}
-      {range(7).map((i) => (
-        <rect key={i} x={96 + i * 116} y={isEnergy ? 150 : 214} width="134" height="22" rx="4" fill="url(#bs-tile)" stroke="rgba(255,255,255,.2)" transform={`rotate(5 ${96 + i * 116} ${isEnergy ? 150 : 214})`} style={drop(stagger(st.tiles, i, 7), -50)} />
-      ))}
-      {/* Alte Eindeckung, die abgenommen wird */}
-      {!isEnergy && (
-        <g style={{ opacity: old, transform: `translateY(${(1 - old) * -120}px)` }} className="bs-old">
-          {range(16).map((i) => <rect key={i} x={112 + i * 49} y="270" width="18" height="18" />)}
-          {range(7).map((i) => <rect key={i} x={96 + i * 116} y="244" width="134" height="20" rx="3" transform={`rotate(${4 + (i % 3)} ${96 + i * 116} 244)`} />)}
+    <>
+      <g transform={`rotate(${ROT} ${C[0]} ${C[1]})`}>
+        {/* Innenbeplankung */}
+        <rect x="140" y="464" width="680" height="10" className="bs-panel" style={growX(s[2])} />
+        {/* Zwischensparrendämmung */}
+        {RAFTERS.slice(0, -1).map((x, i) => (
+          <rect key={x} x={x + 40} y="334" width="100" height="128" fill="url(#bs-soft)" style={growY(stagger(s[2], i, 4))} />
+        ))}
+        {/* Sparren – einer ist geschädigt und wird ausgewechselt */}
+        {RAFTERS.map((x, i) =>
+          i === 2 ? (
+            <g key={x}>
+              <rect x={x} y="330" width="40" height="134" className="bs-wood bs-damaged" style={{ opacity: 1 - swap, transform: `translateY(${swap * 80}px)` }} />
+              <rect x={x} y="330" width="40" height="134" className="bs-wood bs-new" style={drop(swap, -120)} />
+            </g>
+          ) : (
+            <rect key={x} x={x} y="330" width="40" height="134" className={s[1] > 0.05 && s[1] < 0.95 ? "bs-wood is-check" : "bs-wood"} />
+          ),
+        )}
+        {/* Aufdopplung mit Dämmung */}
+        {RAFTERS.map((x, i) => (
+          <rect key={x} x={x} y="296" width="40" height="34" className="bs-wood-light" style={drop(stagger(s[2], i, 5), -40)} />
+        ))}
+        {RAFTERS.slice(0, -1).map((x, i) => (
+          <rect key={x} x={x + 40} y="296" width="100" height="34" fill="url(#bs-soft)" style={{ opacity: stagger(s[2], i, 4) }} />
+        ))}
+        {/* Sanierungsdampfbremse */}
+        <path d="M130 292 H830" pathLength="1" className="bs-vapour" style={draw(s[2])} />
+        {/* Gutex Aufsparrendämmung */}
+        {range(5).map((i) => (
+          <rect key={i} x={140 + i * 136} y="236" width="136" height="52" fill="url(#bs-fibre)" stroke="#8c6a3f" strokeWidth="1" style={drop(stagger(s[3], i, 5), -70)} />
+        ))}
+        {/* Konterlattung */}
+        {RAFTERS.map((x, i) => (
+          <rect key={x} x={x + 6} y="208" width="28" height="26" className="bs-wood" style={drop(stagger(clamp(s[4] * 2), i, 5))} />
+        ))}
+        {/* Traglattung */}
+        {range(14).map((i) => (
+          <rect key={i} x={146 + i * 49} y="186" width="20" height="20" className="bs-wood-dark" style={drop(stagger(clamp(s[4] * 2 - 1), i, 14), -30)} />
+        ))}
+        {/* neue Ziegel */}
+        {range(6).map((i) => (
+          <rect key={i} x={128 + i * 116} y="160" width="134" height="22" rx="4" fill="url(#bs-tile)" stroke="rgba(255,255,255,.2)" transform={`rotate(5 ${128 + i * 116} 160)`} style={drop(stagger(s[5], i, 6), -50)} />
+        ))}
+        {/* alte Eindeckung, die demontiert wird */}
+        <g className="bs-old" style={{ opacity: 1 - s[0], transform: `translateY(${s[0] * -140}px)` }}>
+          {range(14).map((i) => <rect key={i} x={146 + i * 49} y="310" width="18" height="18" />)}
+          {range(6).map((i) => <rect key={i} x={128 + i * 116} y="284" width="134" height="20" rx="3" transform={`rotate(${4 + (i % 3)} ${128 + i * 116} 284)`} />)}
         </g>
-      )}
-      {/* Dachrinne */}
-      {!isEnergy && (
-        <g style={drop(s[5], -30)} className="bs-metal">
-          <path d="M70 250 q0 40 34 40 q34 0 34 -40" fill="none" strokeWidth="8" />
-          <path d="M104 290 V400" strokeWidth="10" />
-        </g>
-      )}
-      {/* Wärmeverlust */}
-      {isEnergy && [225, 375, 525, 675].map((x, i) => (
-        <path key={x} d={`M${x} 520 V${520 - 420 * leak - 20}`} className="bs-heat" markerEnd="url(#bs-arrow)" style={{ opacity: 0.25 + leak * 0.75, animationDelay: `${i * 0.2}s` }} />
-      ))}
-    </g>
+        {/* Wärmeverlust (nur energetische Sanierung) */}
+        {heat && [240, 380, 520, 660].map((x) => (
+          <path key={x} d={`M${x} 540 V${540 - 440 * leak - 20}`} className="bs-heat" markerEnd="url(#bs-arrow)" style={{ opacity: 0.25 + leak * 0.75 }} />
+        ))}
+      </g>
+      <Labels s={s} items={[
+        { step: 2, at: at(600, 469), x: 690, y: 590, label: "Innenbeplankung" },
+        { step: 2, at: at(330, 420), x: 330, y: 560, anchor: "end", label: "Sparren mit Dämmung" },
+        { step: 2, at: at(240, 312), x: 40, y: 230, label: "Aufdopplung mit Dämmung" },
+        { step: 2, at: at(740, 292), x: 985, y: 480, anchor: "end", label: "Sanierungsdampfbremse" },
+        { step: 3, at: at(300, 262), x: 40, y: 160, label: "Gutex Aufsparrendämmung" },
+        { step: 4, at: at(456, 220), x: 380, y: 70, anchor: "end", label: "Konterlattung" },
+        { step: 4, at: at(640, 196), x: 600, y: 60, label: "Traglattung" },
+        { step: 5, at: at(790, 172), x: 860, y: 110, label: "Ziegel" },
+      ]} />
+    </>
   );
 }
 
@@ -75,50 +104,8 @@ const SCENES = {
     title: "So läuft eine",
     em: "Dachsanierung ab.",
     link: { href: "/projekte/dachsanierung-preetz", label: "Beispiel: Dachsanierung in Preetz" },
-    steps: [
-      { title: "Abdecken", text: "Alte Ziegel und Lattung werden abgenommen – darunter zeigt sich der Zustand des Daches." },
-      { title: "Tragwerk prüfen", text: "Wir prüfen jeden Sparren. Wo nötig, wird verstärkt oder aufgedoppelt." },
-      { title: "Unterdeckbahn", text: "Eine diffusionsoffene Bahn schützt die Konstruktion vor Wasser von außen." },
-      { title: "Konter- und Traglattung", text: "Die Lattung sorgt für Hinterlüftung und trägt die neuen Ziegel." },
-      { title: "Neu eindecken", text: "Die Dachfläche wird mit neuen Ziegeln eingedeckt." },
-      { title: "Anschlüsse & Rinne", text: "Zum Schluss folgen Rinne, Fallrohr und alle Anschlüsse." },
-    ],
-    render: (s) => (
-      <>
-        <RoofStack s={s} mode="renovation" />
-        <Labels s={s} items={[
-          { step: 1, at: [470, 248], x: 470, y: 120, label: "Aufdopplung" },
-          { step: 2, at: [760, 262], x: 830, y: 140, label: "Unterdeckbahn" },
-          { step: 3, at: [300, 290], x: 210, y: 140, anchor: "end", label: "Lattung" },
-          { step: 4, at: [640, 230], x: 700, y: 90, label: "Tonziegel" },
-          { step: 5, at: [104, 330], x: 70, y: 470, label: "Dachrinne" },
-        ]} />
-      </>
-    ),
-  },
-  "energetische-dachsanierung": {
-    title: "So wird ein Dach",
-    em: "energetisch saniert.",
-    link: { href: "/projekte/energetische-dachsanierung-molfsee", label: "Beispiel aus Molfsee" },
-    steps: [
-      { title: "Ausgangslage", text: "Ohne ausreichende Dämmung geht viel Wärme über das Dach verloren." },
-      { title: "Zwischensparrendämmung", text: "Die Felder zwischen den Sparren werden vollständig gedämmt." },
-      { title: "Dampfbremse", text: "Auf der Innenseite verhindert sie, dass feuchte Raumluft in die Dämmung zieht." },
-      { title: "Holzweichfaser", text: "Eine Aufsparrendämmung aus Holzweichfaser schließt die Wärmebrücken über den Sparren." },
-      { title: "Unterdeckung", text: "Unterdeckbahn und Konterlattung schützen und hinterlüften den Aufbau." },
-      { title: "Lattung & Eindeckung", text: "Traglattung und Ziegel schließen das Dach – deutlich weniger Wärme geht verloren." },
-    ],
-    render: (s) => (
-      <>
-        <RoofStack s={s} mode="energy" />
-        <Labels s={s} items={[
-          { step: 1, at: [260, 420], x: 120, y: 560, label: "Zwischensparren" },
-          { step: 2, at: [560, 430], x: 600, y: 560, label: "Dampfbremse" },
-          { step: 3, at: [700, 200], x: 760, y: 90, label: "Holzweichfaser" },
-          { step: 5, at: [300, 172], x: 230, y: 90, anchor: "end", label: "Ziegel" },
-        ]} />
-      </>
-    ),
+    steps: ROOF_STEPS,
+    render: (s) => <RoofStack s={s} heat />,
   },
   "dachstuehle-gauben": {
     title: "So entsteht",
@@ -126,11 +113,10 @@ const SCENES = {
     link: { href: "/projekte/dachsanierung-gauben-molfsee", label: "Beispiel: Gauben in Molfsee" },
     steps: [
       { title: "Dach öffnen", text: "Die Dachfläche wird an der richtigen Stelle geöffnet, die Sparren werden ausgewechselt." },
-      { title: "Gaubenständer", text: "Die Ständer der Gaube werden gestellt – das ist das Gerüst für Wände und Fenster." },
-      { title: "Gaubendach", text: "Das Dach der Gaube wird aufgesetzt und an das Hauptdach angeschlossen." },
-      { title: "Fenster", text: "Das Fenster wird eingebaut – hier entsteht der Gewinn an Licht und Raum." },
-      { title: "Verkleidung", text: "Die Gaubenwangen bekommen eine Verkleidung, z. B. als Boden-Deckel-Schalung." },
-      { title: "Anschlüsse & Eindeckung", text: "Bleche und Ziegel schließen die Gaube dicht an die Dachfläche an." },
+      { title: "Tragkonstruktion", text: "Ständer, Rähm und Wechsel der Gaube werden gestellt – das Gerüst für Wände und Fenster." },
+      { title: "Gaubendach", text: "Das Dach der Gaube wird gerichtet und eingedeckt bzw. abgedichtet." },
+      { title: "Anschlüsse an Eindeckung", text: "Bleche und Ziegel schließen die Gaube dicht an die vorhandene Dachfläche an." },
+      { title: "Verkleidung", text: "Die Gaube wird verkleidet, z. B. als Boden-Deckel-Schalung – das Fenster sitzt fertig in der Front." },
     ],
     render: (s) => (
       <>
@@ -140,22 +126,28 @@ const SCENES = {
         {/* Öffnung */}
         <rect x="370" y="200" width="260" height="200" className="bs-cut" pathLength="1" style={draw(s[0])} />
         <rect x="370" y="200" width="260" height="200" className="bs-opening" style={{ opacity: clamp(s[0] * 2 - 1) }} />
-        {/* Ständer */}
+        {/* Tragkonstruktion: Ständer + Rähm */}
         {[372, 430, 490, 550, 610].map((x, i) => (
-          <rect key={x} x={x} y="232" width="18" height="168" className="bs-wood" style={growY(stagger(s[1], i, 5))} />
+          <rect key={x} x={x} y="232" width="18" height="168" className="bs-wood" style={growY(stagger(clamp(s[1] * 1.4), i, 5))} />
         ))}
-        {/* Gaubendach */}
-        <g style={drop(s[2], -60)}>
-          <polygon points="350,236 650,236 640,206 360,206" className="bs-wood" />
-          <polygon points="356,206 644,206 630,176 370,176" fill="url(#bs-roof)" stroke="rgba(255,255,255,.25)" />
+        <rect x="364" y="222" width="272" height="14" className="bs-wood-dark" style={growX(clamp(s[1] * 3 - 2), "center")} />
+        {/* Gaubendach: richten, dann eindecken bzw. abdichten */}
+        <polygon points="350,236 650,236 640,206 360,206" className="bs-wood" style={drop(clamp(s[2] * 2), -60)} />
+        <polygon points="356,206 644,206 630,176 370,176" fill="url(#bs-roof)" stroke="rgba(255,255,255,.25)" style={drop(clamp(s[2] * 2 - 1), -40)} />
+        {/* Anschlüsse an die Eindeckung */}
+        <g style={{ opacity: s[3] }}>
+          <path d="M362 236 V400 M638 236 V400" className="bs-flash" pathLength="1" style={draw(s[3])} />
+          <rect x="360" y="398" width="280" height="10" className="bs-metal-fill" style={growX(s[3], "center")} />
+          {range(4).map((i) => (
+            <rect key={i} x={i < 2 ? 300 + i * 26 : 646 + (i - 2) * 26} y="250" width="24" height="150" fill="url(#bs-roof)" stroke="rgba(255,255,255,.18)" style={drop(stagger(s[3], i, 4), -30)} />
+          ))}
         </g>
-        {/* Fenster */}
-        <g style={{ opacity: s[3], transform: `scale(${0.85 + 0.15 * s[3]})`, transformOrigin: "500px 320px" }}>
+        {/* Verkleidung + Fenster */}
+        <g style={{ opacity: clamp(s[4] * 2), transform: `scale(${0.85 + 0.15 * clamp(s[4] * 2)})`, transformOrigin: "500px 320px" }}>
           <rect x="415" y="258" width="170" height="122" className="bs-frame" />
           <rect x="425" y="268" width="150" height="102" className="bs-glass" />
           <path d="M500 268 V370" className="bs-frame-line" />
         </g>
-        {/* Boden-Deckel-Schalung */}
         {range(10).map((i) => {
           const x = i < 3 ? 372 + i * 14 : i < 6 ? 586 + (i - 3) * 14 : 415 + (i - 6) * 44;
           const y = i < 6 ? 236 : 380;
@@ -163,16 +155,12 @@ const SCENES = {
           const w = i < 6 ? 10 : 40;
           return <rect key={i} x={x} y={y} width={w} height={h} className="bs-larch" style={growY(stagger(s[4], i, 10), "top")} />;
         })}
-        {/* Bleche + Eindeckung rund um die Gaube */}
-        <g style={{ opacity: s[5] }}>
-          <path d="M362 236 V400 M638 236 V400" className="bs-flash" />
-          <rect x="360" y="398" width="280" height="10" className="bs-metal-fill" />
-        </g>
         <Labels s={s} items={[
-          { step: 1, at: [440, 330], x: 230, y: 300, anchor: "end", label: "Gaubenständer" },
-          { step: 2, at: [600, 195], x: 760, y: 110, label: "Gaubendach" },
+          { step: 1, at: [440, 330], x: 230, y: 300, anchor: "end", label: "Ständer" },
+          { step: 1, at: [400, 229], x: 230, y: 200, anchor: "end", label: "Rähm" },
+          { step: 2, at: [600, 192], x: 760, y: 110, label: "Gaubendach" },
+          { step: 3, at: [500, 403], x: 760, y: 470, label: "Anschlussblech" },
           { step: 4, at: [592, 300], x: 760, y: 300, label: "Boden-Deckel-Schalung" },
-          { step: 5, at: [500, 403], x: 760, y: 450, label: "Anschlussblech" },
         ]} />
       </>
     ),
@@ -186,8 +174,9 @@ const SCENES = {
       { title: "Ständer", text: "Im festen Raster werden die Ständer gestellt, Öffnungen werden ausgespart." },
       { title: "Rähm & Sturz", text: "Rähm und Fenstersturz schließen den Rahmen und tragen die Lasten ab." },
       { title: "Dämmung", text: "Die Gefache zwischen den Ständern werden vollständig gedämmt." },
-      { title: "Beplankung", text: "Holzwerkstoffplatten steifen die Wand aus." },
-      { title: "Fassade", text: "Zum Schluss kommt die Fassade, z. B. kanadische Lärche mit Nut und Feder." },
+      { title: "Beplankung", text: "Holzfaser- bzw. Holzwerkstoffplatten steifen die Wand aus und schließen die Dämmebene." },
+      { title: "Hinterlüftungsebene", text: "Eine senkrechte Lattung schafft den Luftspalt – Feuchtigkeit kann hinter der Fassade abtrocknen." },
+      { title: "Vorgehängte Fassade", text: "Zum Schluss wird die Fassade vorgehängt, z. B. kanadische Lärche mit Nut und Feder." },
     ],
     render: (s) => {
       const studs = range(12).map((i) => 150 + i * 62);
@@ -228,9 +217,15 @@ const SCENES = {
           {range(3).map((i) => (
             <path key={i} d={`M${150 + i * 233.3} 120 h233.3 v420 h-233.3 z ${i === 1 ? "M430 250 h140 v160 h-140 z" : ""}`} fill="url(#bs-osb)" fillRule="evenodd" fillOpacity=".92" stroke="#8c6a3f" style={slide(stagger(s[4], i, 3), 120)} />
           ))}
+          {[150, 260, 400, 580, 720, 834].map((x, i) => (
+            <rect key={x} x={x} y="120" width="16" height="420" className="bs-wood-dark" style={growY(stagger(s[5], i, 6), "top")} />
+          ))}
+          {[205, 330, 650, 777].map((x) => (
+            <path key={x} d={`M${x} 520 V160`} className="bs-vent" markerEnd="url(#bs-vent-arrow)" style={{ opacity: s[5] * (1 - s[6]) }} />
+          ))}
           {range(18).map((i) => {
             const y = 516 - i * 22;
-            const v = stagger(s[5], i, 18);
+            const v = stagger(s[6], i, 18);
             const cut = y > 240 && y < 412;
             return cut ? (
               <g key={i} style={growX(v)}>
@@ -241,12 +236,14 @@ const SCENES = {
               <rect key={i} x="150" y={y} width="700" height="20" className="bs-larch" style={growX(v)} />
             );
           })}
-          <rect x="430" y="250" width="140" height="160" className="bs-glass" style={{ opacity: s[5] }} />
+          <rect x="430" y="250" width="140" height="160" className="bs-glass" style={{ opacity: s[6] }} />
           <Labels s={s} items={[
             { step: 0, at: [200, 530], x: 120, y: 600, anchor: "end", label: "Schwelle" },
             { step: 1, at: [282, 330], x: 110, y: 330, anchor: "end", label: "Ständer" },
             { step: 2, at: [500, 260], x: 500, y: 90, label: "Sturz" },
             { step: 3, at: [740, 330], x: 890, y: 330, label: "Dämmung" },
+            { step: 4, at: [300, 180], x: 110, y: 180, anchor: "end", label: "Beplankung" },
+            { step: 5, at: [728, 470], x: 890, y: 470, label: "Hinterlüftung" },
           ]} />
         </>
       );
@@ -258,8 +255,9 @@ const SCENES = {
     link: { href: "/projekte/fassadensanierung-ploen", label: "Beispiel: Fassade in Plön" },
     steps: [
       { title: "Rückbau", text: "Die alte Fassade wird abgenommen und fachgerecht entsorgt." },
-      { title: "Dämmung", text: "Holzfaserdämmplatten bilden eine neue, diffusionsoffene Dämmebene." },
-      { title: "Lattung", text: "Eine senkrechte Lattung schafft die Hinterlüftung für das Holz." },
+      { title: "Ständerwerk mit Dämmung", text: "Wie bei der Holzrahmenwand: Ein Ständerwerk wird vor die Außenwand gestellt und die Gefache werden gedämmt." },
+      { title: "Dämmung", text: "Holzfaserdämmplatten schließen das Ständerwerk – eine durchgehende, diffusionsoffene Dämmebene ohne Wärmebrücken." },
+      { title: "Hinterlüftung", text: "Eine senkrechte Lattung schafft den Luftspalt hinter dem Holz." },
       { title: "Verkleidung", text: "Die Profile werden Reihe für Reihe montiert – z. B. als Rhombusleiste." },
       { title: "Fenster & Abschlüsse", text: "Laibungen, Fensterbänke und Abschlüsse machen die Fassade dicht und sauber." },
     ],
@@ -271,15 +269,21 @@ const SCENES = {
           <rect x="120" y="100" width="760" height="460" />
           <path d="M300 160 l40 60 l-20 40 M640 380 l-30 50 l30 30" className="bs-crack" />
         </g>
+        {range(10).map((i) => (
+          <rect key={i} x={160 + i * 78} y="100" width="16" height="460" className="bs-wood" style={growY(stagger(clamp(s[1] * 2), i, 10))} />
+        ))}
+        {range(9).map((i) => (
+          <rect key={i} x={176 + i * 78} y="100" width="62" height="460" fill="url(#bs-soft)" style={{ opacity: stagger(clamp(s[1] * 2 - 1), i, 9) }} />
+        ))}
         {range(4).map((i) => (
-          <rect key={i} x={250 + i * 157.5} y="100" width="157.5" height="460" fill="url(#bs-fibre)" stroke="#8c6a3f" style={slide(stagger(s[1], i, 4), 100)} />
+          <rect key={i} x={250 + i * 157.5} y="100" width="157.5" height="460" fill="url(#bs-fibre)" stroke="#8c6a3f" style={slide(stagger(s[2], i, 4), 100)} />
         ))}
         {range(8).map((i) => (
-          <rect key={i} x={420 + i * 60} y="100" width="22" height="460" className="bs-wood" style={growY(stagger(s[2], i, 8), "top")} />
+          <rect key={i} x={420 + i * 60} y="100" width="22" height="460" className="bs-wood" style={growY(stagger(s[3], i, 8), "top")} />
         ))}
         {range(16).map((i) => {
           const y = 532 - i * 28.5;
-          const v = stagger(s[3], i, 16);
+          const v = stagger(s[4], i, 16);
           const cut = y > 210 && y < 380;
           return cut ? (
             <g key={i} style={growX(v)}>
@@ -290,16 +294,17 @@ const SCENES = {
             <polygon key={i} points={`600,${y + 22} 880,${y + 22} 880,${y} 608,${y}`} className="bs-dark-wood" style={growX(v)} />
           );
         })}
-        <g style={{ opacity: s[4] }}>
+        <g style={{ opacity: s[5] }}>
           <rect x="650" y="220" width="150" height="160" className="bs-frame" />
           <rect x="660" y="230" width="130" height="140" className="bs-glass" />
           <rect x="640" y="380" width="170" height="10" className="bs-metal-fill" />
         </g>
         <Labels s={s} items={[
-          { step: 1, at: [330, 330], x: 300, y: 70, anchor: "end", label: "Holzfaserdämmung" },
-          { step: 2, at: [491, 300], x: 540, y: 70, label: "Lattung" },
-          { step: 3, at: [720, 470], x: 560, y: 605, anchor: "end", label: "Rhombusleiste" },
-          { step: 4, at: [725, 385], x: 920, y: 400, label: "Fensterbank" },
+          { step: 1, at: [200, 470], x: 130, y: 605, label: "Ständerwerk + Dämmung" },
+          { step: 2, at: [330, 330], x: 300, y: 70, anchor: "end", label: "Holzfaserdämmung" },
+          { step: 3, at: [491, 300], x: 540, y: 70, label: "Hinterlüftung" },
+          { step: 4, at: [720, 470], x: 560, y: 605, anchor: "end", label: "Rhombusleiste" },
+          { step: 5, at: [725, 385], x: 920, y: 400, label: "Fensterbank" },
         ]} />
       </>
     ),

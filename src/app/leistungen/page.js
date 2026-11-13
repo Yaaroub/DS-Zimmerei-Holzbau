@@ -5,8 +5,8 @@ import { serviceMeta } from "@/lib/serviceMeta";
 import { breadcrumbSchema, pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: "Leistungen: Zimmerei, Dach, Holzbau & Fassade im Kreis Plön",
-  description: "Dachsanierung, energetische Dachsanierung, Dachstühle & Gauben, Holzrahmenbau, Holzfassaden, Carports, Balkone, Innenausbau und Reparaturen – vom Zimmerermeister aus Grebin bei Plön.",
+  title: "Leistungen: Dach, Holzbau & Fassade",
+  description: "Dachsanierung, Dämmung, Gauben, Holzrahmenbau, Holzfassaden, Carports, Treppen und Innenausbau – vom Zimmerermeister aus Grebin bei Plön.",
   path: "/leistungen",
 });
 
@@ -40,8 +40,7 @@ export default function LeistungenPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />
       <header className="page-intro">
         <div className="page-wrap">
-          <p className="eyebrow">Leistungen / Überblick</p>
-          <h1>Handwerk, das<br /><em>zusammenpasst.</em></h1>
+          <h1><span className="eyebrow h1-eyebrow">Leistungen · Zimmerei in Grebin bei Plön</span>Handwerk, das<br /><em>zusammenpasst.</em></h1>
           <p>DS Zimmerei &amp; Holzbau ist ein Zimmerei-Meisterbetrieb aus Grebin bei Plön. Wir sanieren Dächer, bauen Gauben, Holzrahmenbauten, Fassaden, Carports und Treppen – und kümmern uns um Innenausbau und Reparaturen am Bestand.</p>
           <ul className="services-facts">
             {facts.map(([title, text]) => (

@@ -8,14 +8,6 @@ const ICONS = {
       <path d="M33 11v6" />
     </>
   ),
-  "energetische-dachsanierung": (
-    <>
-      <path d="M4 25 24 8l20 17" />
-      <path d="M9 21v18h30V21" />
-      <path d="M24 37c-4 0-6-3-6-6 0-5 6-6 6-12 0 6 6 7 6 12 0 3-2 6-6 6Z" />
-      <path d="M24 37v-6" />
-    </>
-  ),
   "dachstuehle-gauben": (
     <>
       <path d="M4 38 24 8l20 30" />

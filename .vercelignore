@@ -1,0 +1,13 @@
+# Nicht mit hochladen (Backups, Rohdaten, Duplikate)
+.recovery
+.next
+node_modules
+public/projekte.zip
+public/projekte1
+public/projekte/projekte
+public/projekte/Außentreppe mit Balkon in nordam. Douglasie
+public/projekte/Energetische Sanierung Molfsee
+public/projekte/Fassadensanierung Plön mit OSMO StripeGutex Putzträgerplatte
+public/projekte/VorherNachher Außentreppe
+public/projekte/VorherNachher Carport mit Geräteschuppen
+public/projekte/VorherNachher Eingangsbereich

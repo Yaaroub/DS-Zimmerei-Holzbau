@@ -8,6 +8,8 @@ import { ServiceTile } from "@/components/LeistungenSection";
 import { getService, projects, services, siteUrl } from "@/lib/siteContent";
 import { serviceArea, serviceMeta } from "@/lib/serviceMeta";
 import { breadcrumbSchema, pageMetadata } from "@/lib/seo";
+import { serviceKnowledge } from "@/lib/serviceKnowledge";
+import { places as localPlaces } from "@/lib/places";
 
 export function generateStaticParams() { return services.map(({ slug }) => ({ slug })); }
 
@@ -16,8 +18,8 @@ export async function generateMetadata({ params }) {
   const service = getService(slug);
   if (!service) return {};
   const short = serviceMeta[slug]?.short || service.intro;
-  const description = `${short} Zimmerei-Meisterbetrieb aus Grebin für Plön, Preetz, Kiel und Umgebung – mit echten Projekten und Antworten auf häufige Fragen.`;
-  return pageMetadata({ title: `${service.title} in Plön, Preetz & Kiel`, description, path: `/leistungen/${slug}`, image: service.image, imageAlt: service.title });
+  const description = `${short} Meisterbetrieb aus Grebin – für Plön, Preetz, Kiel & Umgebung.`;
+  return pageMetadata({ title: serviceMeta[slug]?.seoTitle || service.title, description, path: `/leistungen/${slug}`, image: service.image, imageAlt: service.title });
 }
 
 export default async function ServicePage({ params }) {
@@ -25,6 +27,8 @@ export default async function ServicePage({ params }) {
   const service = getService(slug);
   if (!service) notFound();
   const meta = serviceMeta[slug] || {};
+  const knowledge = serviceKnowledge[slug];
+  const faq = [...service.faq, ...(knowledge?.faq || [])];
   const related = service.projects.map((projectSlug) => projects.find((project) => project.slug === projectSlug)).filter(Boolean);
   const places = [...new Set(related.map((project) => project.location).filter(Boolean))];
   const others = [...services.filter((item) => item.slug !== slug && serviceMeta[item.slug]?.group === meta.group), ...services.filter((item) => serviceMeta[item.slug]?.group !== meta.group)].slice(0, 3);
@@ -42,7 +46,7 @@ export default async function ServicePage({ params }) {
       image: `${siteUrl}${service.image}`,
       hasOfferCatalog: { "@type": "OfferCatalog", name: service.title, itemListElement: service.scope.map(([name, description]) => ({ "@type": "Offer", itemOffered: { "@type": "Service", name, description } })) },
     },
-    { "@type": "FAQPage", "@id": `${pageUrl}#faq`, mainEntity: service.faq.map(([question, answer]) => ({ "@type": "Question", name: question, acceptedAnswer: { "@type": "Answer", text: answer } })) },
+    { "@type": "FAQPage", "@id": `${pageUrl}#faq`, mainEntity: faq.map(([question, answer]) => ({ "@type": "Question", name: question, acceptedAnswer: { "@type": "Answer", text: answer } })) },
     breadcrumbSchema([{ name: "Start", path: "/" }, { name: "Leistungen", path: "/leistungen" }, { name: service.title, path: `/leistungen/${slug}` }]),
   ] };
 
@@ -54,7 +58,7 @@ export default async function ServicePage({ params }) {
       <div className="page-wrap detail-hero-inner">
         <nav className="breadcrumbs" aria-label="Brotkrumen"><Link href="/">Start</Link><span>/</span><Link href="/leistungen">Leistungen</Link><span>/</span><span>{service.title}</span></nav>
         <p className="service-hero-badge"><ServiceIcon slug={slug} size={34} /><span>{meta.group || service.kicker}</span></p>
-        <h1>{service.title}</h1>
+        <h1>{service.title}<span className="h1-place">in Plön, Preetz, Kiel &amp; Umgebung</span></h1>
         <p>{meta.short}</p>
         <div className="service-hero-actions"><Link href="/kontakt" className="button button-light">Vorhaben besprechen</Link><a href="tel:+491729759134" className="hero-second">0172 975 91 34</a></div>
         <ul className="service-hero-facts">
@@ -109,11 +113,13 @@ export default async function ServicePage({ params }) {
       </div>
     </section>
 
+    {knowledge && <section className="section-pad section-cream"><div className="page-wrap guide-article"><aside><p className="eyebrow">Fachwissen</p><ol>{knowledge.sections.map(([title]) => <li key={title}>{title}</li>)}</ol></aside><div><h2 className="knowledge-heading">{knowledge.heading}</h2>{knowledge.sections.map(([title, text], index) => <section key={title}><span>{String(index + 1).padStart(2, "0")}</span><h3>{title}</h3><p>{text}</p></section>)}<div className="guide-related"><p className="eyebrow">{service.title} in Ihrer Nähe</p>{localPlaces.map((place) => <Link key={place.slug} href={`/region/${place.slug}`}>Zimmerei {place.name}</Link>)}</div></div></div></section>}
+
     <ServiceBuild slug={slug} kicker={service.kicker} />
 
     {related.length > 0 && <section className="section-pad section-cream"><div className="page-wrap"><div className="section-head"><div><p className="eyebrow">Aus der Praxis</p><h2>Passende<br /><em>Arbeiten.</em></h2></div><p>Echte Projekte aus der Region, bei denen diese Leistung zum Einsatz kam.</p></div><div className="project-grid">{related.map((project) => <ProjectCard key={project.slug} project={project} />)}</div></div></section>}
 
-    <section className="section-pad section-white"><div className="page-wrap faq-layout"><div><p className="eyebrow">Häufige Fragen</p><h2>Gut zu wissen,<br /><em>bevor es losgeht.</em></h2></div><div className="faq-list">{service.faq.map(([question, answer], index) => <details key={question} open={index === 0}><summary>{question}</summary><p>{answer}</p></details>)}</div></div></section>
+    <section className="section-pad section-white"><div className="page-wrap faq-layout"><div><p className="eyebrow">Häufige Fragen</p><h2>Gut zu wissen,<br /><em>bevor es losgeht.</em></h2></div><div className="faq-list">{faq.map(([question, answer], index) => <details key={question} open={index === 0}><summary>{question}</summary><p>{answer}</p></details>)}</div></div></section>
 
     <section className="section-pad section-cream"><div className="page-wrap"><div className="section-head"><div><p className="eyebrow">Weitere Leistungen</p><h2>Oft hängt das eine<br /><em>mit dem anderen zusammen.</em></h2></div></div><div className="services-grid">{others.map((item) => <ServiceTile key={item.slug} service={item} />)}</div></div></section>
 

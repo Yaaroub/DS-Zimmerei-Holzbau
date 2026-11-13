@@ -664,6 +664,15 @@ h1 em,h2 em,.footer-brand em,.editorial-quote em { font-family:var(--font-serif)
 .rb-counter { fill:none; stroke:#a8865a; stroke-width:7; }
 .rb-batten { fill:none; stroke:#c49a62; stroke-width:9; stroke-dasharray:10 26; }
 .rb-tiles rect { fill:url(#rb-tile); stroke:rgba(255,255,255,.18); stroke-width:1; }
+.rb-rafter.is-check path { stroke:#e8c48c; filter:drop-shadow(0 0 6px rgba(187,216,115,.8)); }
+.rb-damaged { fill:none; stroke:#4e3524; stroke-width:20; }
+.rb-new { fill:none; stroke:#f0d7a8; stroke-width:20; }
+.rb-board { fill:none; stroke:#e8e4d8; stroke-width:5; }
+.rb-soft { fill:none; stroke:url(#rb-soft); stroke-width:18; stroke-linecap:butt; }
+.rb-soft-thin { stroke-width:12; }
+.rb-vapour { fill:none; stroke:#5aa9d6; stroke-width:3.5; }
+.rb-old rect { fill:#5d625f; stroke:#3d413f; }
+.rb-old .rb-old-batten { stroke:#7b6a55; }
 .roof-build-meter { height:2px; margin-top:18px; background:rgba(255,255,255,.12); }
 .roof-build-meter span { display:block; height:100%; background:var(--accent); transform-origin:0 50%; }
 @media (max-width:900px) {
@@ -685,6 +694,10 @@ h1 em,h2 em,.footer-brand em,.editorial-quote em { font-family:var(--font-serif)
 .roof-build .bs-wood { fill:#d9b27c; stroke:#8c6a3f; stroke-width:1.5; }
 .roof-build .bs-wood.is-check { stroke:var(--accent); stroke-width:4; }
 .roof-build .bs-new { fill:#ecd2a3; }
+.roof-build .bs-damaged { fill:#4e3524; stroke:#2b1d13; }
+.roof-build .bs-wood-light { fill:#ecd2a3; stroke:#8c6a3f; stroke-width:1.2; }
+.roof-build .bs-vapour { fill:none; stroke:#5aa9d6; stroke-width:5; stroke-dasharray:1; }
+.roof-build .bs-vent { fill:none; stroke:rgba(150,200,215,.7); stroke-width:3; stroke-dasharray:10 10; animation:bs-flow 1.4s linear infinite; }
 .roof-build .bs-wood-dark { fill:#b98c55; stroke:#7a5a33; stroke-width:1.2; }
 .roof-build .bs-dark-wood { fill:#3b3a35; stroke:#1c1c19; stroke-width:1; }
 .roof-build .bs-larch { fill:#c98f55; stroke:#9b6a3a; stroke-width:1; }
@@ -738,7 +751,7 @@ h1 em,h2 em,.footer-brand em,.editorial-quote em { font-family:var(--font-serif)
 .services-group-head h2 { font-size:clamp(1.8rem,3vw,2.6rem); font-weight:560; letter-spacing:-.045em; }
 .services-group-head span { color:var(--muted); font-size:.75rem; font-weight:750; letter-spacing:.14em; text-transform:uppercase; }
 .services-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; }
-.services-grid-home { margin:10px 0 40px; }
+.services-grid-home { margin:10px 0 40px; grid-template-columns:repeat(4,minmax(0,1fr)); }
 .services-grid-2 { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .services-grid-2 .service-tile { min-height:230px; }
 .service-tile { position:relative; isolation:isolate; display:flex; flex-direction:column; gap:22px; min-height:260px; padding:30px; overflow:hidden; background:#fff; border:1px solid var(--line); border-radius:6px; color:var(--ink); text-decoration:none; transition:border-color .35s, transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s; }
@@ -808,3 +821,15 @@ h1 em,h2 em,.footer-brand em,.editorial-quote em { font-family:var(--font-serif)
 }
 
 @media (max-width:640px) { .services-grid-2 { grid-template-columns:1fr; } }
+
+/* SEO: Suchbegriffe sichtbar in der H1, gestaltet wie die bisherigen Überzeilen */
+h1 .h1-eyebrow { display:block; font-family:var(--font-sans); line-height:1.5; }
+.home-hero h1 .h1-overline { display:flex; font-family:var(--font-sans); line-height:1.5; }
+h1 .h1-place { display:block; margin-top:.4em; font-size:.38em; font-weight:500; letter-spacing:-.025em; line-height:1.2; opacity:.9; }
+.knowledge-heading { font-size:clamp(2.4rem,4.4vw,4.2rem); line-height:1.02; letter-spacing:-.06em; font-weight:540; margin-bottom:60px; }
+.guide-article section h3 { font-size:clamp(1.6rem,2.8vw,2.6rem); font-weight:530; letter-spacing:-.045em; line-height:1.15; margin:14px 0 22px; }
+/* Mitlaufende Inhaltsliste nicht unter der Kopfzeile verschwinden lassen */
+.guide-article aside { top:130px; }
+/* Vergrößerte Bilder vor dem Einblenden dürfen die Seite nicht seitlich verbreitern (clip-path begrenzt nur die Darstellung) */
+.mo-ready .mo-wipe { overflow:clip; }
+html,body { overflow-x:clip; }

@@ -24,7 +24,7 @@ export default async function ProjectPage({ params }) {
   const relatedServices = project.services.map((serviceSlug) => services.find((service) => service.slug === serviceSlug)).filter(Boolean);
   const otherProjects = projects.filter((item) => item.slug !== slug).slice(0, 3);
   const schema = { "@context": "https://schema.org", "@graph": [
-    { "@type": "CreativeWork", name: project.title, description: project.lead, url: `${siteUrl}/projekte/${slug}`, image: project.images.map((image) => `${siteUrl}${image.src}`), creator: { "@id": `${siteUrl}/#business` }, ...(project.location ? { contentLocation: { "@type": "Place", name: project.location } } : {}) },
+    { "@type": "CreativeWork", name: project.title, description: project.lead, url: `${siteUrl}/projekte/${slug}`, image: project.images.map((image) => `${siteUrl}${image.src}`), creator: { "@id": `${siteUrl}/#business` }, ...(project.scope ? { abstract: project.scope.join(". ") } : {}), ...(project.task ? { about: project.task } : {}), ...(project.location ? { contentLocation: { "@type": "Place", name: project.location } } : {}) },
     breadcrumbSchema([{ name: "Start", path: "/" }, { name: "Projekte", path: "/projekte" }, { name: project.title, path: `/projekte/${slug}` }]),
   ] };
   return <main>

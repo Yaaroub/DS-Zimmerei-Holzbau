@@ -1,6 +1,17 @@
 import { business, siteUrl } from "./business";
 
-export function pageMetadata({ title, description, path, image = "/og-image.jpg", imageAlt }) {
+// Google zeigt etwa 155–160 Zeichen – längere Beschreibungen sauber am Satz- bzw. Wortende kürzen.
+export function snippet(text, max = 158) {
+  const clean = String(text || "").replace(/\s+/g, " ").trim();
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max);
+  const sentence = cut.lastIndexOf(". ");
+  if (sentence > max * 0.6) return cut.slice(0, sentence + 1);
+  return `${cut.slice(0, cut.lastIndexOf(" ")).replace(/[,;:–-]$/, "")} …`;
+}
+
+export function pageMetadata({ title, description: rawDescription, path, image = "/og-image.jpg", imageAlt }) {
+  const description = snippet(rawDescription);
   const fullTitle = title.includes(business.name) ? title : `${title} | ${business.name}`;
   const imageDescription = imageAlt || `${business.name} – Meisterbetrieb in Schleswig-Holstein`;
 

@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Facebook, Instagram } from "lucide-react";
 import { business, socialProfiles } from "@/lib/business";
+import { places } from "@/lib/places";
 
 const socialIcons = { Instagram, Facebook };
 
@@ -33,6 +34,7 @@ export default function Footer() {
             <a href={`tel:${business.telephone}`}>0172 9759134</a>
             <a href={`mailto:${business.email}`}>{business.email}</a>
             <p>Grebin bei Plön<br />Schleswig-Holstein</p>
+            <p className="footer-places">Zimmerei in {places.map((place, index) => <span key={place.slug}>{index > 0 && ", "}<Link href={`/region/${place.slug}`}>{place.name}</Link></span>)}</p>
             <div className="footer-social" aria-label="DS Zimmerei & Holzbau auf Social Media">
               {socialProfiles.map(({ label, href }) => {
                 const Icon = socialIcons[label];

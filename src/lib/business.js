@@ -1,3 +1,6 @@
+// Datum der letzten inhaltlichen Überarbeitung (für die Sitemap) – bei Textänderungen anpassen.
+export const contentUpdated = "2026-11-13";
+
 export const siteUrl = "https://ds-zimmerei-holzbau.de";
 
 export const business = {

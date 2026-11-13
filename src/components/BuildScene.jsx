@@ -43,6 +43,9 @@ export function SceneDefs() {
       <marker id="bs-arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
         <path d="M0 0 L10 5 L0 10 z" fill="#e07a52" />
       </marker>
+      <marker id="bs-vent-arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+        <path d="M0 0 L10 5 L0 10 z" fill="#96c8d7" />
+      </marker>
     </defs>
   );
 }

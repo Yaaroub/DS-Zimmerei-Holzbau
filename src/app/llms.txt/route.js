@@ -1,6 +1,7 @@
 import { business, siteUrl } from "@/lib/business";
 import { projects, services } from "@/lib/siteContent";
 import { serviceArea, serviceMeta } from "@/lib/serviceMeta";
+import { places } from "@/lib/places";
 
 export const dynamic = "force-static";
 
@@ -23,6 +24,9 @@ export function GET() {
     "",
     "## Referenzprojekte",
     ...projects.map((project) => `- [${project.title}](${siteUrl}/projekte/${project.slug})${project.location ? ` – ${project.location}` : ""}${project.scope ? `: ${project.scope.join("; ")}` : ""}`),
+    "",
+    "## Einsatzorte",
+    ...places.map((place) => `- [Zimmerei in ${place.name}](${siteUrl}/region/${place.slug}): ${place.lead}`),
     "",
     "## Weitere Seiten",
     `- [Über uns](${siteUrl}/ueber-uns)`,
