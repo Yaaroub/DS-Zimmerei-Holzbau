@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useCookieConsent } from "@/components/cookies/CookieConsentProvider";
 
 export default function CookieBanner() {
@@ -25,8 +26,9 @@ export default function CookieBanner() {
               <div className="space-y-1">
                 <p className="text-sm font-semibold">Cookies &amp; externe Inhalte</p>
                 <p className="text-xs text-white/80">
-                  Wir verwenden notwendige Cookies für den Betrieb. Externe Inhalte (z.B. Google Maps) werden erst nach
-                  Zustimmung geladen. Es findet kein Tracking durch uns statt.
+                  Wir setzen nur ein notwendiges Cookie, das Ihre Auswahl speichert. Die Google-Maps-Karte lädt erst nach
+                  Ihrer Zustimmung. Keine Werbe- oder Tracking-Cookies; die Ladegeschwindigkeit messen wir ohne Cookies.{" "}
+                  <Link href="/datenschutz#cookies" className="underline underline-offset-2">Mehr erfahren</Link>
                 </p>
               </div>
 
@@ -100,7 +102,7 @@ function CookieInfoModal({ onClose }) {
               <div>
                 <p className="font-semibold text-white">Notwendig</p>
                 <p className="mt-1 text-xs text-white/75">
-                  Speichert Ihre Auswahl und stellt die Website sicher bereit.
+                  Speichert Ihre Auswahl im Cookie „ds_cookie_consent_v2“ (180 Tage).
                 </p>
               </div>
               <span className="text-xs font-semibold text-white/80">Immer aktiv</span>
@@ -129,7 +131,8 @@ function CookieInfoModal({ onClose }) {
           </div>
 
           <p className="text-[11px] text-white/60">
-            Details finden Sie in der Datenschutzerklärung.
+            Details finden Sie in der{" "}
+            <Link href="/datenschutz" onClick={onClose} className="underline underline-offset-2">Datenschutzerklärung</Link>.
           </p>
         </div>
 

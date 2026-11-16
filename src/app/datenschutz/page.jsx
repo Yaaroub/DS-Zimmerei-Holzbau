@@ -10,7 +10,7 @@ export const metadata = pageMetadata({
 
 export default function DatenschutzPage() {
   return (
-    <main className="min-h-screen bg-[#050505]">
+    <main>
       <DatenschutzSection />
     </main>
   );

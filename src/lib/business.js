@@ -25,6 +25,16 @@ export const business = {
     "Schleswig-Holstein – u.a. Kiel, Lübeck, Plön, Rendsburg, Neumünster, Elmshorn, Norderstedt & Umgebung",
 };
 
+// Angaben für die Datenschutzerklärung (/datenschutz).
+// Felder mit null erscheinen dort als markierter Platzhalter „Bitte ergänzen“ – vor dem Livegang ausfüllen.
+export const privacy = {
+  updated: "16. November 2026",
+  // Versand und Empfang der Formular-Mails über IONOS (SMTP-Server und Postfach kontakt@…).
+  mailProvider: "IONOS SE, Elgendorfer Str. 57, 56410 Montabaur",
+  // Aufbewahrung von Anfragen ohne Auftrag in Monaten (Datenminimierung: so kurz wie vertretbar).
+  inquiryRetentionMonths: 6,
+};
+
 export const socialProfiles = [
   { label: "Instagram", href: "https://www.instagram.com/dennis.steckel/" },
   { label: "Facebook", href: "https://www.facebook.com/share/1CAasiKx7k/" },
