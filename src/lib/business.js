@@ -14,7 +14,13 @@ export const business = {
     addressRegion: "Schleswig-Holstein",
     addressCountry: "DE",
   },
-  mapsUrl: "https://maps.app.goo.gl/Ge7ckiZnhL4XQAmY9",
+  // Google-Unternehmensprofil (geprüft: cid entspricht Knowledge-Graph-ID /g/11yqc1t99r).
+  mapsUrl: "https://www.google.com/maps?cid=3247792459599548303",
+  // Koordinaten und Öffnungszeiten wie im Google-Unternehmensprofil – bei Änderungen dort auch hier anpassen.
+  geo: { latitude: 54.1945805, longitude: 10.4861031 },
+  openingHours: { days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], opens: "07:00", closes: "17:00", label: "Mo–Fr 7–17 Uhr" },
+  // Stand der Google-Bewertungen (manuell gepflegt, zuletzt geprüft am 16.11.2026).
+  googleRating: { value: "5,0", count: 12 },
   serviceAreaText:
     "Schleswig-Holstein – u.a. Kiel, Lübeck, Plön, Rendsburg, Neumünster, Elmshorn, Norderstedt & Umgebung",
 };

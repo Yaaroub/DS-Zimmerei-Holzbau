@@ -16,7 +16,7 @@ const project = ([lat, lon]) => [
   ((BOUNDS.north - lat) / (BOUNDS.north - BOUNDS.south)) * VIEW_H,
 ];
 
-const HOME = { name: "Grebin", coords: [54.2006, 10.4966] };
+const HOME = { name: "Grebin", coords: [54.1946, 10.4861] };
 
 // Orte mit dokumentierten Projekten
 const PROJECT_PLACES = {

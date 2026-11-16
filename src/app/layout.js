@@ -108,9 +108,15 @@ const businessSchema = {
   },
 
   hasMap: business.mapsUrl,
-  sameAs: socialProfiles.map(({ href }) => href),
+  sameAs: [business.mapsUrl, ...socialProfiles.map(({ href }) => href)],
 
-  geo: { "@type": "GeoCoordinates", latitude: 54.2006, longitude: 10.4966 },
+  geo: { "@type": "GeoCoordinates", ...business.geo },
+  openingHoursSpecification: [{
+    "@type": "OpeningHoursSpecification",
+    dayOfWeek: business.openingHours.days,
+    opens: business.openingHours.opens,
+    closes: business.openingHours.closes,
+  }],
   areaServed: [
     ...serviceArea.map((name) => ({ "@type": "City", name })),
     { "@type": "AdministrativeArea", name: "Kreis Plön" },

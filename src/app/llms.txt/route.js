@@ -18,6 +18,8 @@ export function GET() {
     `- E-Mail: ${business.email}`,
     `- Einsatzgebiet: ${serviceArea.join(", ")} und Umgebung (Kreis Plön, Kiel)`,
     `- Kontaktformular: ${siteUrl}/kontakt`,
+    `- Öffnungszeiten: ${business.openingHours.label}`,
+    `- Google-Unternehmensprofil: ${business.mapsUrl} (${business.googleRating.value} Sterne bei ${business.googleRating.count} Bewertungen)`,
     "",
     "## Leistungen",
     ...services.map((service) => `- [${service.title}](${siteUrl}/leistungen/${service.slug}): ${serviceMeta[service.slug]?.short || service.intro}`),

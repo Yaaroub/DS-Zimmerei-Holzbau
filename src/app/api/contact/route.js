@@ -3,119 +3,199 @@ import nodemailer from "nodemailer";
 import fs from "node:fs/promises";
 import path from "node:path";
 
-export const runtime = "nodejs"; // nodemailer needs Node runtime
+export const runtime = "nodejs"; // nodemailer braucht die Node-Laufzeit
 export const dynamic = "force-dynamic";
 
-/**
- * Optional: very small in-memory rate limit (per server instance).
- * For production with multiple instances, use Redis/Upstash etc.
- */
-const RATE_WINDOW_MS = 60_000; // 1 min
-const RATE_MAX = 8; // max requests per IP per window
-const rateStore = globalThis.__contactRateStore || new Map();
-globalThis.__contactRateStore = rateStore;
+/* --------------------------------------------------------------------------
+   Grenzwerte
+   Vercel-Funktionen nehmen höchstens ca. 4,5 MB pro Anfrage an. Die Grenzen
+   liegen deshalb darunter, damit Besucher eine verständliche Meldung bekommen.
+   -------------------------------------------------------------------------- */
+const MAX_REQUEST_BYTES = 4_400_000;
+const MAX_FILES = 4;
+const MAX_FILE_BYTES = 4_000_000;
+const MAX_TOTAL_BYTES = 4_000_000;
+const MIN_FILL_MS = 3_000; // schneller füllt kein Mensch das Formular aus
+
+// Höchstens 5 Anfragen pro IP in 10 Minuten.
+const RATE_WINDOW_S = 600;
+const RATE_MAX = 5;
+
+class HttpError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Herkunft prüfen: nur Formularsendungen von der eigenen Seite annehmen.
+   Vergleich mit dem Host der Anfrage, damit es auf der Live-Domain, in
+   Vercel-Vorschauen und lokal gleichermaßen funktioniert.
+   -------------------------------------------------------------------------- */
+function assertSameOrigin(req) {
+  const origin = req.headers.get("origin");
+  const host = req.headers.get("x-forwarded-host") || req.headers.get("host");
+  if (!origin || !host) throw new HttpError(403, "Anfrage nicht erlaubt.");
+  let originHost;
+  try {
+    originHost = new URL(origin).host;
+  } catch {
+    throw new HttpError(403, "Anfrage nicht erlaubt.");
+  }
+  if (originHost !== host) throw new HttpError(403, "Anfrage nicht erlaubt.");
+}
 
 function getClientIp(req) {
+  // Auf Vercel setzt die Plattform diese Header selbst; der erste Eintrag ist der Client.
   const xff = req.headers.get("x-forwarded-for");
   if (xff) return xff.split(",")[0].trim();
-  const xrip = req.headers.get("x-real-ip");
-  if (xrip) return xrip.trim();
-  return "unknown";
+  return req.headers.get("x-real-ip")?.trim() || "unknown";
 }
 
-function rateLimitOrThrow(ip) {
+/* --------------------------------------------------------------------------
+   Rate-Limit
+   Mit Upstash/Vercel KV (REST-Variablen gesetzt) gilt das Limit über alle
+   Server-Instanzen hinweg. Ohne diese Variablen greift ein Speicher pro Instanz.
+   -------------------------------------------------------------------------- */
+const memoryStore = globalThis.__contactRateStore || new Map();
+globalThis.__contactRateStore = memoryStore;
+
+function redisConfig() {
+  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
+  return url && token ? { url: url.replace(/\/$/, ""), token } : null;
+}
+
+async function countRequest(ip) {
+  const redis = redisConfig();
+  if (redis) {
+    try {
+      const key = `contact:rate:${ip}`;
+      const res = await fetch(`${redis.url}/pipeline`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${redis.token}`, "Content-Type": "application/json" },
+        body: JSON.stringify([["INCR", key], ["EXPIRE", key, String(RATE_WINDOW_S), "NX"]]),
+        cache: "no-store",
+      });
+      if (res.ok) {
+        const [incr] = await res.json();
+        if (typeof incr?.result === "number") return incr.result;
+      }
+    } catch (e) {
+      console.warn("RATE_LIMIT_STORE_UNAVAILABLE", e?.message || e);
+    }
+  }
+
   const now = Date.now();
-  const entry = rateStore.get(ip) || { count: 0, start: now };
-
-  if (now - entry.start > RATE_WINDOW_MS) {
-    entry.count = 0;
-    entry.start = now;
+  const entry = memoryStore.get(ip);
+  if (!entry || now - entry.start > RATE_WINDOW_S * 1000) {
+    memoryStore.set(ip, { count: 1, start: now });
+    return 1;
   }
-
   entry.count += 1;
-  rateStore.set(ip, entry);
+  return entry.count;
+}
 
-  if (entry.count > RATE_MAX) {
-    const err = new Error(
-      "Zu viele Anfragen. Bitte kurz warten und erneut versuchen."
-    );
-    err.status = 429;
-    throw err;
+async function rateLimitOrThrow(ip) {
+  const count = await countRequest(ip);
+  if (count > RATE_MAX) {
+    throw new HttpError(429, "Zu viele Anfragen. Bitte versuchen Sie es in einigen Minuten erneut oder rufen Sie uns an.");
   }
 }
 
+/* --------------------------------------------------------------------------
+   Eingaben
+   -------------------------------------------------------------------------- */
 function cleanText(v, max = 4000) {
   const s = (v ?? "").toString().trim();
+  // Steuerzeichen (inkl. Zeilenumbrüche) entfernen: verhindert Header-Injection in Betreff und Dateinamen.
   const safe = s.replace(/[\u0000-\u001F\u007F]/g, " ");
   return safe.length > max ? safe.slice(0, max) + "…" : safe;
 }
 
+function cleanMultiline(v, max = 6000) {
+  const s = (v ?? "").toString().replace(/\r\n?/g, "\n").trim();
+  const safe = s.replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, " ");
+  return safe.length > max ? safe.slice(0, max) + "…" : safe;
+}
+
 function isValidEmail(email) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  // Bewusst streng: keine Leerzeichen, Kommas, Semikolons, Klammern oder Anführungszeichen,
+  // damit der Mail-Parser die Adresse nicht in mehrere Empfänger aufteilen kann.
+  return email.length <= 200 && /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email);
 }
 
-// Robust file type check (MIME + extension fallback)
-function isAllowedFileType(file) {
-  const t = (file?.type || "").toLowerCase();
-  const name = (file?.name || "").toLowerCase();
+/* --------------------------------------------------------------------------
+   Dateianhänge: nur Fotos und PDFs, geprüft am tatsächlichen Dateiinhalt.
+   SVG ist ausgeschlossen, weil es Skripte enthalten kann.
+   -------------------------------------------------------------------------- */
+const FILE_TYPES = {
+  jpg: { mime: "image/jpeg", ext: [".jpg", ".jpeg"] },
+  png: { mime: "image/png", ext: [".png"] },
+  webp: { mime: "image/webp", ext: [".webp"] },
+  heic: { mime: "image/heic", ext: [".heic", ".heif"] },
+  pdf: { mime: "application/pdf", ext: [".pdf"] },
+};
 
-  if (t.startsWith("image/")) return true;
-  if (t === "application/pdf") return true;
-
-  const allowedExt = [
-    ".jpg",
-    ".jpeg",
-    ".png",
-    ".webp",
-    ".gif",
-    ".heic",
-    ".heif",
-    ".pdf",
-  ];
-  return allowedExt.some((ext) => name.endsWith(ext));
+function detectFileType(bytes) {
+  const ascii = (start, end) => String.fromCharCode(...bytes.slice(start, end));
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "jpg";
+  if (bytes[0] === 0x89 && ascii(1, 4) === "PNG") return "png";
+  if (ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP") return "webp";
+  if (ascii(0, 5) === "%PDF-") return "pdf";
+  if (ascii(4, 8) === "ftyp" && ["heic", "heix", "hevc", "heim", "heis", "mif1", "msf1"].includes(ascii(8, 12))) return "heic";
+  return null;
 }
 
-function toBase64(buffer) {
-  return Buffer.from(buffer).toString("base64");
+async function readAttachments(fd) {
+  const files = fd.getAll("files").filter((f) => typeof f === "object" && f && "arrayBuffer" in f && f.size > 0 && (f.name || "").trim());
+
+  if (files.length > MAX_FILES) throw new HttpError(400, `Bitte maximal ${MAX_FILES} Dateien anhängen.`);
+
+  let total = 0;
+  const attachments = [];
+  for (const file of files) {
+    if (file.size > MAX_FILE_BYTES) throw new HttpError(400, `Eine Datei ist zu groß (max. ${MAX_FILE_BYTES / 1e6} MB).`);
+    total += file.size;
+    if (total > MAX_TOTAL_BYTES) throw new HttpError(400, `Anhänge insgesamt zu groß (max. ${MAX_TOTAL_BYTES / 1e6} MB). Größere Fotos gern per E-Mail nachreichen.`);
+
+    const buffer = Buffer.from(await file.arrayBuffer());
+    const type = detectFileType(buffer.subarray(0, 16));
+    const name = cleanText(file.name, 140).replace(/[\\/]/g, "_");
+    const lowerName = name.toLowerCase();
+    if (!type || !FILE_TYPES[type].ext.some((ext) => lowerName.endsWith(ext))) {
+      throw new HttpError(400, "Nur Fotos (JPG, PNG, WebP, HEIC) oder PDF-Dateien sind erlaubt.");
+    }
+
+    attachments.push({ filename: name, content: buffer, contentType: FILE_TYPES[type].mime });
+  }
+  return attachments;
 }
 
+/* --------------------------------------------------------------------------
+   Versand
+   -------------------------------------------------------------------------- */
 function assertEnv() {
-  const required = [
-    "SMTP_HOST",
-    "SMTP_PORT",
-    "SMTP_USER",
-    "SMTP_PASS",
-    "MAIL_FROM",
-    "MAIL_TO",
-  ];
+  const required = ["SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASS", "MAIL_FROM", "MAIL_TO"];
   const missing = required.filter((k) => !process.env[k]);
   if (missing.length) {
-    const err = new Error(`Server-Konfiguration fehlt: ${missing.join(", ")}`);
-    err.status = 500;
-    throw err;
+    console.error("CONTACT_CONFIG_MISSING", missing.join(", "));
+    throw new HttpError(500, "Serverfehler. Bitte später erneut versuchen.");
   }
 }
 
 function createTransporter() {
   const port = Number(process.env.SMTP_PORT || 587);
-  const secure = port === 465;
-
   return nodemailer.createTransport({
     host: process.env.SMTP_HOST,
     port,
-    secure,
-    auth: {
-      user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASS,
-    },
+    secure: port === 465,
+    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+    // Keine Datei- oder URL-Zugriffe beim Zusammenbauen der Mail zulassen.
+    disableFileAccess: true,
+    disableUrlAccess: true,
   });
-}
-
-async function loadLogoPngBase64() {
-  // Put logo here: /public/ds-logo.png
-  const p = path.join(process.cwd(), "public", "ds-logo.png");
-  const buf = await fs.readFile(p);
-  return buf.toString("base64");
 }
 
 function escapeHtml(str) {
@@ -128,731 +208,206 @@ function escapeHtml(str) {
     .replaceAll("'", "&#039;");
 }
 
-export async function POST(req) {
-  try {
-    assertEnv();
+function row(label, value) {
+  return `<tr><td style="padding:6px 12px 6px 0;vertical-align:top;"><b>${label}</b></td><td style="padding:6px 0;">${value}</td></tr>`;
+}
 
-    const ip = getClientIp(req);
-    rateLimitOrThrow(ip);
+function buildInboxMail(data, ip, userAgent) {
+  const { name, email, telefon, rueckruf, rueckrufZeit, betreff, leistung, strasse, plz, ort, nachricht } = data;
 
-    const contentType = req.headers.get("content-type") || "";
-    if (!contentType.toLowerCase().includes("multipart/form-data")) {
-      return Response.json(
-        {
-          ok: false,
-          error: "Ungültiger Request (multipart/form-data erwartet).",
-        },
-        { status: 415 }
-      );
-    }
+  const text = [
+    "Neue Kontaktanfrage über ds-zimmerei-holzbau.de",
+    "",
+    `Name: ${name}`,
+    `E-Mail: ${email}`,
+    `Telefon: ${telefon || "-"}`,
+    `Rückruf: ${rueckruf ? "Ja" : "Nein"}`,
+    `Wunschzeit: ${rueckrufZeit || "-"}`,
+    "",
+    `Betreff: ${betreff || "-"}`,
+    `Leistung: ${leistung || "-"}`,
+    "",
+    "Adresse:",
+    `  Straße: ${strasse || "-"}`,
+    `  PLZ/Ort: ${plz || "-"} ${ort || ""}`.trimEnd(),
+    "",
+    "Nachricht:",
+    nachricht,
+    "",
+    "Meta:",
+    `  IP: ${ip}`,
+    `  User-Agent: ${userAgent || "-"}`,
+    `  Zeitpunkt: ${new Date().toISOString()}`,
+  ].join("\n");
 
-    const fd = await req.formData();
-
-    // Honeypot
-    const website = cleanText(fd.get("website"), 200);
-    if (website) return Response.json({ ok: true }, { status: 200 });
-
-    // Read fields
-    const name = cleanText(fd.get("name"), 120);
-    const email = cleanText(fd.get("email"), 200);
-    const telefon = cleanText(fd.get("telefon"), 60);
-    const nachricht = cleanText(fd.get("nachricht"), 6000);
-    const betreff = cleanText(fd.get("betreff"), 140);
-    const leistung = cleanText(fd.get("leistung"), 80);
-    const plz = cleanText(fd.get("plz"), 12);
-    const ort = cleanText(fd.get("ort"), 80);
-    const strasse = cleanText(fd.get("strasse"), 140);
-    const rueckruf = (fd.get("rueckruf") || "").toString() === "ja";
-    const rueckrufZeit = cleanText(fd.get("rueckrufZeit"), 140);
-    const dsgvo = (fd.get("dsgvo") || "").toString() === "ja";
-
-    // Validate
-    if (!name) {
-      return Response.json(
-        { ok: false, error: "Bitte geben Sie Ihren Namen an." },
-        { status: 400 }
-      );
-    }
-    if (!email || !isValidEmail(email)) {
-      return Response.json(
-        { ok: false, error: "Bitte geben Sie eine gültige E-Mail-Adresse an." },
-        { status: 400 }
-      );
-      if (!nachricht) {
-        return Response.json(
-          { ok: false, error: "Bitte beschreiben Sie Ihr Vorhaben / Projekt." },
-          { status: 400 }
-        );
-      }
-    }
-    if (!dsgvo) {
-      return Response.json(
-        {
-          ok: false,
-          error: "Bitte stimmen Sie der Datenverarbeitung zu (DSGVO).",
-        },
-        { status: 400 }
-      );
-    }
-    if (rueckruf && !telefon) {
-      return Response.json(
-        {
-          ok: false,
-          error: "Für einen Rückruf benötigen wir Ihre Telefonnummer.",
-        },
-        { status: 400 }
-      );
-    }
-
-    // Files (ignore empty pseudo-files)
-    const filesRaw = fd.getAll("files");
-    const files = filesRaw.filter((f) => {
-      const isFile = typeof f === "object" && f && "arrayBuffer" in f;
-      if (!isFile) return false;
-      const fn = (f.name || "").trim();
-      const sz = Number(f.size || 0);
-      return fn.length > 0 && sz > 0;
-    });
-
-    const MAX_FILES = Number(process.env.CONTACT_MAX_FILES || 5);
-    const MAX_FILE_BYTES = Number(
-      process.env.CONTACT_MAX_FILE_BYTES || 7_000_000
-    );
-    const MAX_TOTAL_BYTES = Number(
-      process.env.CONTACT_MAX_TOTAL_BYTES || 15_000_000
-    );
-
-    if (files.length > MAX_FILES) {
-      return Response.json(
-        { ok: false, error: `Bitte maximal ${MAX_FILES} Dateien anhängen.` },
-        { status: 400 }
-      );
-    }
-
-    let totalBytes = 0;
-    const attachments = [];
-
-    for (const file of files) {
-      if (!isAllowedFileType(file)) {
-        return Response.json(
-          { ok: false, error: "Nur Bilder oder PDF-Dateien sind erlaubt." },
-          { status: 400 }
-        );
-      }
-
-      const size = Number(file.size || 0);
-      if (size > MAX_FILE_BYTES) {
-        return Response.json(
-          {
-            ok: false,
-            error: `Eine Datei ist zu groß (max. ${Math.round(
-              MAX_FILE_BYTES / 1e6
-            )} MB).`,
-          },
-          { status: 400 }
-        );
-      }
-
-      totalBytes += size;
-      if (totalBytes > MAX_TOTAL_BYTES) {
-        return Response.json(
-          {
-            ok: false,
-            error: `Anhänge insgesamt zu groß (max. ${Math.round(
-              MAX_TOTAL_BYTES / 1e6
-            )} MB).`,
-          },
-          { status: 400 }
-        );
-      }
-
-      const ab = await file.arrayBuffer();
-      const filename = cleanText(file.name || "upload", 140) || "upload";
-      attachments.push({
-        filename,
-        content: toBase64(ab),
-        encoding: "base64",
-        contentType: file.type || undefined,
-      });
-    }
-
-    // Prepare main email
-    const subjectLine = `[DS Zimmerei] ${
-      betreff || "Kontaktanfrage"
-    } — ${name}`;
-
-    const text = [
-      `Neue Kontaktanfrage über ds-zimmerei-holzbau.de`,
-      ``,
-      `Name: ${name}`,
-      `E-Mail: ${email}`,
-      `Telefon: ${telefon || "-"}`,
-      `Rückruf: ${rueckruf ? "Ja" : "Nein"}`,
-      `Wunschzeit: ${rueckrufZeit || "-"}`,
-      ``,
-      `Betreff: ${betreff || "-"}`,
-      `Leistung: ${leistung || "-"}`,
-      ``,
-      `Adresse:`,
-      `  Straße: ${strasse || "-"}`,
-      `  PLZ/Ort: ${plz || "-"} ${ort || ""}`.trimEnd(),
-      ``,
-      `Nachricht:`,
-      `${nachricht || "-"}`,
-      ``,
-      `Meta:`,
-      `  IP: ${ip}`,
-      `  User-Agent: ${cleanText(req.headers.get("user-agent"), 400) || "-"}`,
-      `  Zeitpunkt: ${new Date().toISOString()}`,
-    ].join("\n");
-
-    const html = `
-<div style="font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial; line-height:1.5;">
+  const html = `
+<div style="font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial;line-height:1.5;">
   <h2 style="margin:0 0 12px;">Neue Kontaktanfrage</h2>
   <table cellspacing="0" cellpadding="0" style="border-collapse:collapse;">
-    <tr><td style="padding:6px 12px 6px 0;"><b>Name</b></td><td style="padding:6px 0;">${escapeHtml(
-      name
-    )}</td></tr>
-    <tr><td style="padding:6px 12px 6px 0;"><b>E-Mail</b></td><td style="padding:6px 0;">${escapeHtml(
-      email
-    )}</td></tr>
-    <tr><td style="padding:6px 12px 6px 0;"><b>Telefon</b></td><td style="padding:6px 0;">${escapeHtml(
-      telefon || "-"
-    )}</td></tr>
-    <tr><td style="padding:6px 12px 6px 0;"><b>Rückruf</b></td><td style="padding:6px 0;">${
-      rueckruf ? "Ja" : "Nein"
-    }</td></tr>
-    <tr><td style="padding:6px 12px 6px 0;"><b>Wunschzeit</b></td><td style="padding:6px 0;">${escapeHtml(
-      rueckrufZeit || "-"
-    )}</td></tr>
-    <tr><td style="padding:6px 12px 6px 0;"><b>Betreff</b></td><td style="padding:6px 0;">${escapeHtml(
-      betreff || "-"
-    )}</td></tr>
-    <tr><td style="padding:6px 12px 6px 0;"><b>Leistung</b></td><td style="padding:6px 0;">${escapeHtml(
-      leistung || "-"
-    )}</td></tr>
-    <tr><td style="padding:6px 12px 6px 0;"><b>Adresse</b></td><td style="padding:6px 0;">
-      ${escapeHtml(strasse || "-")}<br/>
-      ${escapeHtml(plz || "-")} ${escapeHtml(ort || "")}
-    </td></tr>
+    ${row("Name", escapeHtml(name))}
+    ${row("E-Mail", escapeHtml(email))}
+    ${row("Telefon", escapeHtml(telefon || "-"))}
+    ${row("Rückruf", rueckruf ? "Ja" : "Nein")}
+    ${row("Wunschzeit", escapeHtml(rueckrufZeit || "-"))}
+    ${row("Betreff", escapeHtml(betreff || "-"))}
+    ${row("Leistung", escapeHtml(leistung || "-"))}
+    ${row("Adresse", `${escapeHtml(strasse || "-")}<br/>${escapeHtml(plz || "-")} ${escapeHtml(ort || "")}`)}
   </table>
-  <hr style="margin:16px 0; border:none; border-top:1px solid #e5e7eb;" />
+  <hr style="margin:16px 0;border:none;border-top:1px solid #e5e7eb;" />
   <h3 style="margin:0 0 8px;">Nachricht</h3>
-  <pre style="white-space:pre-wrap; margin:0; background:#f9fafb; padding:12px; border-radius:10px; border:1px solid #e5e7eb;">${escapeHtml(
-    nachricht || "-"
-  )}</pre>
-  <p style="margin:14px 0 0; color:#6b7280; font-size:12px;">
-    IP: ${escapeHtml(ip)} · UA: ${escapeHtml(
-      cleanText(req.headers.get("user-agent"), 300) || "-"
-    )}
-  </p>
-</div>
-`;
+  <pre style="white-space:pre-wrap;margin:0;background:#f9fafb;padding:12px;border-radius:10px;border:1px solid #e5e7eb;font-family:inherit;">${escapeHtml(nachricht)}</pre>
+  <p style="margin:14px 0 0;color:#6b7280;font-size:12px;">IP: ${escapeHtml(ip)} · UA: ${escapeHtml(userAgent || "-")}</p>
+</div>`;
 
-    const transporter = createTransporter();
+  return { subject: `[DS Zimmerei] ${betreff || "Kontaktanfrage"} — ${name}`, text, html };
+}
 
-    // 1) send to business inbox
-    await transporter.sendMail({
-      from: process.env.MAIL_FROM,
-      to: process.env.MAIL_TO,
-      replyTo: email,
-      subject: subjectLine,
-      text,
-      html,
-      attachments,
-    });
+/*
+ * Eingangsbestätigung: absichtlich ohne Inhalte aus dem Formular (auch ohne Namen).
+ * So lässt sich das Formular nicht missbrauchen, um fremden Empfängern
+ * selbst formulierte Texte im Namen des Betriebs zu schicken.
+ */
+const AUTO_TEXT = `Guten Tag,
 
-    // 2) optional auto reply (PNG logo via CID)
-    const AUTO = (process.env.CONTACT_SEND_AUTOREPLY || "")
-      .trim()
-      .toLowerCase();
-    const sendAutoReply = ["true", "1", "yes", "y", "on"].includes(AUTO);
+vielen Dank für Ihre Anfrage. Wir haben Ihre Nachricht erhalten und melden uns zeitnah persönlich bei Ihnen.
 
-    if (sendAutoReply) {
-      const customerName = cleanText(name, 80) || "Guten Tag";
-
-      // logo is optional – do not fail the request if logo file is missing
-      let logoAttachment = null;
-      try {
-        const logoBase64 = await loadLogoPngBase64();
-        logoAttachment = {
-          filename: "ds-logo.png",
-          content: logoBase64,
-          encoding: "base64",
-          cid: "dslogo",
-          contentType: "image/png",
-        };
-      } catch (e) {
-        console.warn("AUTOREPLY_LOGO_MISSING", e?.message || e);
-      }
-
-      const autoText = `
-Hallo ${customerName},
-
-vielen Dank für Ihre Anfrage.
-
-Wir haben Ihre Nachricht erhalten und melden uns zeitnah persönlich bei Ihnen.
+Falls Sie diese Anfrage nicht gesendet haben, können Sie diese E-Mail ignorieren.
 
 Mit freundlichen Grüßen
 DS Zimmerei & Holzbau
 Zimmerermeister Dennis Steckel
 
-Telefon: 0172 9759134
+Telefon: 0172 975 91 34
 E-Mail: kontakt@ds-zimmerei-holzbau.de
-Web: https://ds-zimmerei-holzbau.de
-`.trim();
+Web: https://ds-zimmerei-holzbau.de`;
 
-      const autoHtml = `
+function autoReplyHtml(withLogo) {
+  return `
 <div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.6;color:#0f172a;">
-
-  <!-- Message -->
-  <p style="margin:0 0 12px;">
-    <strong>Hallo ${escapeHtml(customerName)},</strong>
-  </p>
-
-  <p style="margin:0 0 10px;">
-    vielen Dank für Ihre Anfrage.
-  </p>
-
-  <p style="margin:0 0 18px;">
-    Wir haben Ihre Nachricht erhalten und melden uns zeitnah persönlich bei Ihnen.
-  </p>
-  <p style="margin:0 0 10px;">
-    Mit freundlichen Grüßen<br/>
-    <p/>
-  
-
-  <!-- Green line = start of signature -->
-  <div style="
-    height:4px;
-    width:100%;
-    background:#17E800;
-    border-radius:2px 2px 0 0;
-  "></div>
-
-  <!-- Signature block -->
-  <div style="
-    background:#0f172a;
-    color:#e5e7eb;
-    padding:18px 18px 16px;
-    border-radius:0 0 12px 12px;
-  ">
-    <p style="margin:0 0 6px;color:#ffffff;">
-      <strong>DS Zimmerei &amp; Holzbau</strong>
-    </p>
-
-    <p style="margin:0 0 10px;color:#cbd5e1;">
-      Zimmerermeister Dennis Steckel
-    </p>
-
+  <p style="margin:0 0 12px;"><strong>Guten Tag,</strong></p>
+  <p style="margin:0 0 10px;">vielen Dank für Ihre Anfrage.</p>
+  <p style="margin:0 0 18px;">Wir haben Ihre Nachricht erhalten und melden uns zeitnah persönlich bei Ihnen.</p>
+  <p style="margin:0 0 18px;">Mit freundlichen Grüßen</p>
+  <div style="height:4px;width:100%;background:#17E800;border-radius:2px 2px 0 0;"></div>
+  <div style="background:#0f172a;color:#e5e7eb;padding:18px 18px 16px;border-radius:0 0 12px 12px;">
+    <p style="margin:0 0 6px;color:#ffffff;"><strong>DS Zimmerei &amp; Holzbau</strong></p>
+    <p style="margin:0 0 10px;color:#cbd5e1;">Zimmerermeister Dennis Steckel</p>
     <p style="margin:0 0 10px;font-size:13px;color:#cbd5e1;">
-      Telefon:
-      <a href="tel:+491729759134" style="color:#e5e7eb;text-decoration:none;">
-        0172&nbsp;9759134
-      </a><br>
-      E-Mail:
-      <a href="mailto:kontakt@ds-zimmerei-holzbau.de" style="color:#e5e7eb;text-decoration:none;">
-        kontakt@ds-zimmerei-holzbau.de
-      </a><br>
-      Web:
-      <a href="https://ds-zimmerei-holzbau.de" style="color:#e5e7eb;text-decoration:none;">
-        ds-zimmerei-holzbau.de
-      </a>
+      Telefon: <a href="tel:+491729759134" style="color:#e5e7eb;text-decoration:none;">0172&nbsp;975&nbsp;91&nbsp;34</a><br>
+      E-Mail: <a href="mailto:kontakt@ds-zimmerei-holzbau.de" style="color:#e5e7eb;text-decoration:none;">kontakt@ds-zimmerei-holzbau.de</a><br>
+      Web: <a href="https://ds-zimmerei-holzbau.de" style="color:#e5e7eb;text-decoration:none;">ds-zimmerei-holzbau.de</a>
     </p>
-
-    ${
-      logoAttachment
-        ? `<div style="margin-top:14px;">
-             <img
-               src="cid:dslogo"
-               alt="DS Zimmerei & Holzbau"
-               width="200"
-               style="display:block;border:0;outline:none;text-decoration:none;"
-             />
-           </div>`
-        : ""
-    }
+    ${withLogo ? '<div style="margin-top:14px;"><img src="cid:dslogo" alt="DS Zimmerei &amp; Holzbau" width="200" style="display:block;border:0;outline:none;" /></div>' : ""}
   </div>
+  <p style="margin-top:10px;font-size:11px;color:#6b7280;">Falls Sie diese Anfrage nicht gesendet haben, können Sie diese E-Mail ignorieren.</p>
+</div>`;
+}
 
-  <p style="margin-top:10px;font-size:11px;color:#6b7280;">
-    Diese E-Mail wurde automatisch generiert. Bitte antworten Sie nicht direkt auf diese Nachricht.
-  </p>
-</div>
+async function sendAutoReply(transporter, email) {
+  const flag = (process.env.CONTACT_SEND_AUTOREPLY || "").trim().toLowerCase();
+  if (!["true", "1", "yes", "y", "on"].includes(flag)) return;
 
-`;
+  let logo = null;
+  try {
+    // Fester Pfad im Projekt; Nodemailer selbst darf keine Dateien lesen (disableFileAccess).
+    const content = await fs.readFile(path.join(process.cwd(), "public", "ds-logo.png"));
+    logo = { filename: "ds-logo.png", content, cid: "dslogo", contentType: "image/png" };
+  } catch (e) {
+    console.warn("AUTOREPLY_LOGO_MISSING", e?.message || e);
+  }
 
-      try {
-        await transporter.sendMail({
-          from: process.env.MAIL_FROM,
-          to: email,
-          replyTo: process.env.MAIL_TO,
-          subject: "Vielen Dank für Ihre Anfrage – DS Zimmerei & Holzbau",
-          text: autoText,
-          html: autoHtml,
-          headers: {
-            "Auto-Submitted": "auto-replied",
-            "X-Auto-Response-Suppress": "All",
-          },
-          attachments: logoAttachment ? [logoAttachment] : [],
-        });
-      } catch (e) {
-        // do not fail whole request if autoreply fails
-        console.error("AUTOREPLY_ERROR", e);
-      }
-    }
-
-    return Response.json({ ok: true }, { status: 200 });
-  } catch (err) {
-    const status = err?.status || 500;
-
-    console.error("CONTACT_API_ERROR", {
-      code: err?.code,
-      responseCode: err?.responseCode,
-      command: err?.command,
-      message: err?.message,
+  try {
+    await transporter.sendMail({
+      from: process.env.MAIL_FROM,
+      to: email,
+      replyTo: process.env.MAIL_TO,
+      subject: "Vielen Dank für Ihre Anfrage – DS Zimmerei & Holzbau",
+      text: AUTO_TEXT,
+      html: autoReplyHtml(Boolean(logo)),
+      headers: { "Auto-Submitted": "auto-replied", "X-Auto-Response-Suppress": "All" },
+      attachments: logo ? [logo] : [],
     });
-
-    const msg =
-      status === 429
-        ? err.message
-        : status === 500
-        ? "Serverfehler. Bitte später erneut versuchen."
-        : err?.message || "Fehler beim Senden.";
-
-    return Response.json({ ok: false, error: msg }, { status });
+  } catch (e) {
+    // Die Anfrage selbst ist angekommen; eine fehlgeschlagene Bestätigung bricht nichts ab.
+    console.error("AUTOREPLY_ERROR", e?.code || e?.message || e);
   }
 }
 
-// import { Resend } from "resend";
+/* --------------------------------------------------------------------------
+   Handler
+   -------------------------------------------------------------------------- */
+export async function POST(req) {
+  try {
+    assertSameOrigin(req);
 
-// export const runtime = "nodejs";
-// export const dynamic = "force-dynamic";
+    const contentType = (req.headers.get("content-type") || "").toLowerCase();
+    if (!contentType.includes("multipart/form-data")) {
+      throw new HttpError(415, "Ungültige Anfrage.");
+    }
+    const length = Number(req.headers.get("content-length") || 0);
+    if (length > MAX_REQUEST_BYTES) {
+      throw new HttpError(413, "Die Anhänge sind zu groß (max. 4 MB insgesamt). Größere Fotos gern per E-Mail nachreichen.");
+    }
 
-// /* ---------------- Rate Limit (in-memory) ---------------- */
-// const RATE_WINDOW_MS = 60_000;
-// const RATE_MAX = 8;
-// const rateStore = globalThis.__contactRateStore || new Map();
-// globalThis.__contactRateStore = rateStore;
+    const ip = getClientIp(req);
+    await rateLimitOrThrow(ip);
+    assertEnv();
 
-// function getClientIp(req) {
-//   const xff = req.headers.get("x-forwarded-for");
-//   if (xff) return xff.split(",")[0].trim();
-//   const xrip = req.headers.get("x-real-ip");
-//   if (xrip) return xrip.trim();
-//   return "unknown";
-// }
+    const fd = await req.formData();
 
-// function rateLimitOrThrow(ip) {
-//   const now = Date.now();
-//   const entry = rateStore.get(ip) || { count: 0, start: now };
+    // Spamschutz ohne Cookies und ohne Drittanbieter:
+    // 1. verstecktes Feld, das nur Bots ausfüllen; 2. Mindestzeit zum Ausfüllen.
+    // Bots bekommen eine Erfolgsmeldung, damit sie nicht weiter probieren.
+    const startedAt = Number(fd.get("formStartedAt") || 0);
+    if (cleanText(fd.get("website"), 200) || !startedAt || Date.now() - startedAt < MIN_FILL_MS) {
+      return Response.json({ ok: true }, { status: 200 });
+    }
 
-//   if (now - entry.start > RATE_WINDOW_MS) {
-//     entry.count = 0;
-//     entry.start = now;
-//   }
+    const data = {
+      name: cleanText(fd.get("name"), 120),
+      email: cleanText(fd.get("email"), 200),
+      telefon: cleanText(fd.get("telefon"), 60),
+      nachricht: cleanMultiline(fd.get("nachricht"), 6000),
+      betreff: cleanText(fd.get("betreff"), 140),
+      leistung: cleanText(fd.get("leistung"), 80),
+      plz: cleanText(fd.get("plz"), 12),
+      ort: cleanText(fd.get("ort"), 80),
+      strasse: cleanText(fd.get("strasse"), 140),
+      rueckruf: (fd.get("rueckruf") || "").toString() === "ja",
+      rueckrufZeit: cleanText(fd.get("rueckrufZeit"), 140),
+      dsgvo: (fd.get("dsgvo") || "").toString() === "ja",
+    };
 
-//   entry.count += 1;
-//   rateStore.set(ip, entry);
+    if (!data.name) throw new HttpError(400, "Bitte geben Sie Ihren Namen an.");
+    if (!data.email || !isValidEmail(data.email)) throw new HttpError(400, "Bitte geben Sie eine gültige E-Mail-Adresse an.");
+    if (!data.nachricht) throw new HttpError(400, "Bitte beschreiben Sie Ihr Vorhaben / Projekt.");
+    if (!data.dsgvo) throw new HttpError(400, "Bitte stimmen Sie der Datenverarbeitung zu (DSGVO).");
+    if (data.rueckruf && !data.telefon) throw new HttpError(400, "Für einen Rückruf benötigen wir Ihre Telefonnummer.");
 
-//   if (entry.count > RATE_MAX) {
-//     const err = new Error("Zu viele Anfragen. Bitte kurz warten und erneut versuchen.");
-//     err.status = 429;
-//     throw err;
-//   }
-// }
+    const attachments = await readAttachments(fd);
+    const userAgent = cleanText(req.headers.get("user-agent"), 300);
+    const mail = buildInboxMail(data, ip, userAgent);
 
-// /* ---------------- Helpers ---------------- */
-// function assertEnv() {
-//   const required = ["RESEND_API_KEY", "MAIL_FROM", "MAIL_TO"];
-//   const missing = required.filter((k) => !process.env[k]);
-//   if (missing.length) {
-//     const err = new Error(`Server-Konfiguration fehlt: ${missing.join(", ")}`);
-//     err.status = 500;
-//     throw err;
-//   }
-// }
+    const transporter = createTransporter();
+    await transporter.sendMail({
+      from: process.env.MAIL_FROM,
+      to: process.env.MAIL_TO,
+      replyTo: data.email,
+      subject: mail.subject,
+      text: mail.text,
+      html: mail.html,
+      attachments,
+    });
 
-// function cleanText(v, max = 4000) {
-//   const s = (v ?? "").toString().trim();
-//   const safe = s.replace(/[\u0000-\u001F\u007F]/g, " ");
-//   return safe.length > max ? safe.slice(0, max) + "…" : safe;
-// }
+    await sendAutoReply(transporter, data.email);
 
-// function escapeHtml(str) {
-//   return (str ?? "")
-//     .toString()
-//     .replaceAll("&", "&amp;")
-//     .replaceAll("<", "&lt;")
-//     .replaceAll(">", "&gt;")
-//     .replaceAll('"', "&quot;")
-//     .replaceAll("'", "&#039;");
-// }
-
-// function isValidEmail(email) {
-//   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-// }
-
-// function isAllowedFileType(file) {
-//   const t = (file?.type || "").toLowerCase();
-//   const name = (file?.name || "").toLowerCase();
-
-//   if (t.startsWith("image/")) return true;
-//   if (t === "application/pdf") return true;
-
-//   const allowedExt = [".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic", ".heif", ".pdf"];
-//   return allowedExt.some((ext) => name.endsWith(ext));
-// }
-
-// function toBase64(buffer) {
-//   return Buffer.from(buffer).toString("base64");
-// }
-
-// /* ---------------- Route ---------------- */
-// export async function POST(req) {
-//   try {
-//     assertEnv();
-
-//     const ip = getClientIp(req);
-//     rateLimitOrThrow(ip);
-
-//     const contentType = req.headers.get("content-type") || "";
-//     if (!contentType.toLowerCase().includes("multipart/form-data")) {
-//       return Response.json(
-//         { ok: false, error: "Ungültiger Request (multipart/form-data erwartet)." },
-//         { status: 415 }
-//       );
-//     }
-
-//     const fd = await req.formData();
-
-//     // Honeypot
-//     const website = cleanText(fd.get("website"), 200);
-//     if (website) return Response.json({ ok: true }, { status: 200 });
-
-//     // Fields
-//     const name = cleanText(fd.get("name"), 120);
-//     const email = cleanText(fd.get("email"), 200);
-//     const telefon = cleanText(fd.get("telefon"), 60);
-//     const nachricht = cleanText(fd.get("nachricht"), 6000);
-//     const betreff = cleanText(fd.get("betreff"), 140);
-//     const leistung = cleanText(fd.get("leistung"), 80);
-//     const plz = cleanText(fd.get("plz"), 12);
-//     const ort = cleanText(fd.get("ort"), 80);
-//     const strasse = cleanText(fd.get("strasse"), 140);
-//     const rueckruf = (fd.get("rueckruf") || "").toString() === "ja";
-//     const rueckrufZeit = cleanText(fd.get("rueckrufZeit"), 140);
-//     const dsgvo = (fd.get("dsgvo") || "").toString() === "ja";
-
-//     // Validate
-//     if (!name) return Response.json({ ok: false, error: "Bitte geben Sie Ihren Namen an." }, { status: 400 });
-//     if (!email || !isValidEmail(email))
-//       return Response.json({ ok: false, error: "Bitte geben Sie eine gültige E-Mail-Adresse an." }, { status: 400 });
-//     if (!dsgvo)
-//       return Response.json({ ok: false, error: "Bitte stimmen Sie der Datenverarbeitung zu (DSGVO)." }, { status: 400 });
-//     if (rueckruf && !telefon)
-//       return Response.json({ ok: false, error: "Für einen Rückruf benötigen wir Ihre Telefonnummer." }, { status: 400 });
-
-//     // Files (ignore empty pseudo-files)
-//     const filesRaw = fd.getAll("files");
-//     const files = filesRaw.filter((f) => {
-//       const isFile = typeof f === "object" && f && "arrayBuffer" in f;
-//       if (!isFile) return false;
-//       const fn = (f.name || "").trim();
-//       const sz = Number(f.size || 0);
-//       return fn.length > 0 && sz > 0;
-//     });
-
-//     const MAX_FILES = Number(process.env.CONTACT_MAX_FILES || 5);
-//     const MAX_FILE_BYTES = Number(process.env.CONTACT_MAX_FILE_BYTES || 7_000_000);
-//     const MAX_TOTAL_BYTES = Number(process.env.CONTACT_MAX_TOTAL_BYTES || 15_000_000);
-
-//     if (files.length > MAX_FILES) {
-//       return Response.json({ ok: false, error: `Bitte maximal ${MAX_FILES} Dateien anhängen.` }, { status: 400 });
-//     }
-
-//     let totalBytes = 0;
-//     const attachments = [];
-
-//     for (const file of files) {
-//       if (!isAllowedFileType(file)) {
-//         return Response.json({ ok: false, error: "Nur Bilder oder PDF-Dateien sind erlaubt." }, { status: 400 });
-//       }
-
-//       const size = Number(file.size || 0);
-//       if (size > MAX_FILE_BYTES) {
-//         return Response.json(
-//           { ok: false, error: `Eine Datei ist zu groß (max. ${Math.round(MAX_FILE_BYTES / 1e6)} MB).` },
-//           { status: 400 }
-//         );
-//       }
-
-//       totalBytes += size;
-//       if (totalBytes > MAX_TOTAL_BYTES) {
-//         return Response.json(
-//           { ok: false, error: `Anhänge insgesamt zu groß (max. ${Math.round(MAX_TOTAL_BYTES / 1e6)} MB).` },
-//           { status: 400 }
-//         );
-//       }
-
-//       const ab = await file.arrayBuffer();
-//       attachments.push({
-//         filename: cleanText(file.name || "upload", 140) || "upload",
-//         content: toBase64(ab),
-//       });
-//     }
-
-//     const resend = new Resend(process.env.RESEND_API_KEY);
-
-//     // Business Mail
-//     const subjectLine = `[DS Zimmerei] ${betreff || "Kontaktanfrage"} — ${name}`;
-
-//     const text = [
-//       `Neue Kontaktanfrage über ds-zimmerei-holzbau.de`,
-//       ``,
-//       `Name: ${name}`,
-//       `E-Mail: ${email}`,
-//       `Telefon: ${telefon || "-"}`,
-//       `Rückruf: ${rueckruf ? "Ja" : "Nein"}`,
-//       `Wunschzeit: ${rueckrufZeit || "-"}`,
-//       ``,
-//       `Betreff: ${betreff || "-"}`,
-//       `Leistung: ${leistung || "-"}`,
-//       ``,
-//       `Adresse:`,
-//       `  Straße: ${strasse || "-"}`,
-//       `  PLZ/Ort: ${plz || "-"} ${ort || ""}`.trimEnd(),
-//       ``,
-//       `Nachricht:`,
-//       `${nachricht || "-"}`,
-//       ``,
-//       `Meta:`,
-//       `  IP: ${ip}`,
-//       `  User-Agent: ${cleanText(req.headers.get("user-agent"), 400) || "-"}`,
-//       `  Zeitpunkt: ${new Date().toISOString()}`,
-//     ].join("\n");
-
-//     const html = `
-// <div style="font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial; line-height:1.5;">
-//   <h2 style="margin:0 0 12px;">Neue Kontaktanfrage</h2>
-//   <table cellspacing="0" cellpadding="0" style="border-collapse:collapse;">
-//     <tr><td style="padding:6px 12px 6px 0;"><b>Name</b></td><td style="padding:6px 0;">${escapeHtml(name)}</td></tr>
-//     <tr><td style="padding:6px 12px 6px 0;"><b>E-Mail</b></td><td style="padding:6px 0;">${escapeHtml(email)}</td></tr>
-//     <tr><td style="padding:6px 12px 6px 0;"><b>Telefon</b></td><td style="padding:6px 0;">${escapeHtml(telefon || "-")}</td></tr>
-//     <tr><td style="padding:6px 12px 6px 0;"><b>Rückruf</b></td><td style="padding:6px 0;">${rueckruf ? "Ja" : "Nein"}</td></tr>
-//     <tr><td style="padding:6px 12px 6px 0;"><b>Wunschzeit</b></td><td style="padding:6px 0;">${escapeHtml(rueckrufZeit || "-")}</td></tr>
-//     <tr><td style="padding:6px 12px 6px 0;"><b>Betreff</b></td><td style="padding:6px 0;">${escapeHtml(betreff || "-")}</td></tr>
-//     <tr><td style="padding:6px 12px 6px 0;"><b>Leistung</b></td><td style="padding:6px 0;">${escapeHtml(leistung || "-")}</td></tr>
-//     <tr><td style="padding:6px 12px 6px 0;"><b>Adresse</b></td><td style="padding:6px 0;">
-//       ${escapeHtml(strasse || "-")}<br/>
-//       ${escapeHtml(plz || "-")} ${escapeHtml(ort || "")}
-//     </td></tr>
-//   </table>
-//   <hr style="margin:16px 0; border:none; border-top:1px solid #e5e7eb;" />
-//   <h3 style="margin:0 0 8px;">Nachricht</h3>
-//   <pre style="white-space:pre-wrap; margin:0; background:#f9fafb; padding:12px; border-radius:10px; border:1px solid #e5e7eb;">${escapeHtml(
-//     nachricht || "-"
-//   )}</pre>
-// </div>`;
-
-//     const businessRes = await resend.emails.send({
-//       from: process.env.MAIL_FROM,
-//       to: process.env.MAIL_TO,
-//       reply_to: email,
-//       subject: subjectLine,
-//       text,
-//       html,
-//       attachments,
-//     });
-
-//     if (businessRes?.error) {
-//       const err = new Error(businessRes.error.message || "Mailversand fehlgeschlagen.");
-//       err.status = 502;
-//       throw err;
-//     }
-
-//     // Optional Autoreply
-//     const AUTO = (process.env.CONTACT_SEND_AUTOREPLY || "").trim().toLowerCase();
-//     const sendAutoReply = ["true", "1", "yes", "y", "on"].includes(AUTO);
-
-//     if (sendAutoReply) {
-//       const customerName = cleanText(name, 80) || "Guten Tag";
-
-//       const autoText = `
-// Hallo ${customerName},
-
-// vielen Dank für Ihre Anfrage.
-
-// Wir haben Ihre Nachricht erhalten und melden uns zeitnah persönlich bei Ihnen.
-
-// Mit freundlichen Grüßen
-// DS Zimmerei & Holzbau
-// Zimmerermeister Dennis Steckel
-
-// Telefon: 0172 9759134
-// E-Mail: kontakt@ds-zimmerei-holzbau.de
-// Web: https://ds-zimmerei-holzbau.de
-// `.trim();
-
-//       const autoHtml = `
-// <div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.6;color:#0f172a;">
-//   <div style="height:4px;width:100%;background:#17E800;margin-bottom:18px;"></div>
-
-//   <p style="margin:0 0 12px;"><strong>Hallo ${escapeHtml(customerName)},</strong></p>
-//   <p style="margin:0 0 10px;">vielen Dank für Ihre Anfrage.</p>
-//   <p style="margin:0 0 10px;">Wir haben Ihre Nachricht erhalten und melden uns zeitnah persönlich bei Ihnen.</p>
-
-//   <div style="margin-top:24px;">
-//     <p style="margin:0;">
-//       Mit freundlichen Grüßen<br>
-//       <strong>DS Zimmerei &amp; Holzbau</strong><br>
-//       <span style="color:#475569;">Zimmerermeister Dennis Steckel</span>
-//     </p>
-
-//     <p style="margin:12px 0 0;font-size:13px;color:#475569;">
-//       Telefon: <a href="tel:+491729759134" style="color:#0f172a;text-decoration:none;">0172&nbsp;9759134</a><br>
-//       E-Mail: <a href="mailto:kontakt@ds-zimmerei-holzbau.de" style="color:#0f172a;text-decoration:none;">kontakt@ds-zimmerei-holzbau.de</a><br>
-//       Web: <a href="https://ds-zimmerei-holzbau.de" style="color:#0f172a;text-decoration:none;">ds-zimmerei-holzbau.de</a>
-//     </p>
-
-//     <div style="margin-top:14px;color:#6b7280;font-size:11px;">
-//       Hinweis: Diese E-Mail wurde automatisch generiert.
-//     </div>
-//   </div>
-// </div>`;
-
-//       const autoRes = await resend.emails.send({
-//         from: process.env.MAIL_FROM,
-//         to: email,
-//         reply_to: process.env.MAIL_TO,
-//         subject: "Vielen Dank für Ihre Anfrage – DS Zimmerei & Holzbau",
-//         text: autoText,
-//         html: autoHtml,
-//         headers: {
-//           "Auto-Submitted": "auto-replied",
-//           "X-Auto-Response-Suppress": "All",
-//         },
-//       });
-
-//       // Do not fail request if autoreply fails
-//       if (autoRes?.error) console.error("AUTOREPLY_ERROR", autoRes.error);
-//     }
-
-//     return Response.json({ ok: true }, { status: 200 });
-//   } catch (err) {
-//     const status = err?.status || 500;
-//     console.error("CONTACT_API_ERROR", {
-//       status,
-//       message: err?.message,
-//       code: err?.code,
-//     });
-
-//     const msg =
-//       status === 429
-//         ? err.message
-//         : status === 500
-//         ? "Serverfehler. Bitte später erneut versuchen."
-//         : err?.message || "Fehler beim Senden.";
-
-//     return Response.json({ ok: false, error: msg }, { status });
-//   }
-// }
+    return Response.json({ ok: true }, { status: 200 });
+  } catch (err) {
+    const status = err instanceof HttpError ? err.status : 500;
+    if (status >= 500) {
+      console.error("CONTACT_API_ERROR", { code: err?.code, responseCode: err?.responseCode, command: err?.command, message: err?.message });
+    }
+    const message = err instanceof HttpError ? err.message : "Serverfehler. Bitte später erneut versuchen.";
+    return Response.json({ ok: false, error: message }, { status });
+  }
+}

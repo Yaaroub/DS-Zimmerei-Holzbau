@@ -81,6 +81,12 @@ export default function KontaktSection() {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [wantCallback, setWantCallback] = useState(false);
+  // Zeitpunkt, ab dem das Formular sichtbar ist (Spamschutz: Bots senden sofort ab).
+  const [formStartedAt, setFormStartedAt] = useState(0);
+
+  useEffect(() => {
+    setFormStartedAt(Date.now());
+  }, []);
 
   const successRef = useRef(null);
   const errorRef = useRef(null);
@@ -370,7 +376,7 @@ export default function KontaktSection() {
               </div>
 
               <a
-                href="https://www.google.com/maps?cid=3247349287802319231"
+                href={BUSINESS.mapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="
@@ -414,6 +420,7 @@ export default function KontaktSection() {
                 <input name="website" type="text" tabIndex={-1} autoComplete="off" />
               </label>
             </div>
+            <input type="hidden" name="formStartedAt" value={formStartedAt} />
 
             {/* Betreff + Leistung */}
             <div className="grid md:grid-cols-2 gap-4">

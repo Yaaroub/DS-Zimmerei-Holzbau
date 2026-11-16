@@ -196,6 +196,8 @@ h1 em,h2 em,.footer-brand em { font-family:Georgia,serif; font-weight:400; lette
 .footer-top a:hover,.footer-bottom a:hover,.footer-bottom button:hover { color:#fff; }
 .footer-top p { color:#bdcdc2; line-height:1.7; font-size:.87rem; }
 .footer-social { display:flex; flex-wrap:wrap; gap:10px 22px; padding-top:12px; }
+.site-footer .footer-rating { display:inline-flex; align-items:center; gap:8px; min-height:44px; }
+.footer-rating span { color:var(--accent); letter-spacing:.08em; }
 .site-footer .footer-social-link { display:inline-flex; align-items:center; gap:9px; min-height:44px; font-size:.85rem; }
 .footer-social-link svg { flex:none; color:var(--accent); }
 .footer-bottom { display:flex; flex-wrap:wrap; gap:20px 35px; align-items:center; justify-content:space-between; border-top:1px solid #476158; padding-top:20px; color:#aebfb4; font-size:.74rem; }

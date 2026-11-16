@@ -33,7 +33,10 @@ export default function Footer() {
             <h2>Direkter Kontakt</h2>
             <a href={`tel:${business.telephone}`}>0172 9759134</a>
             <a href={`mailto:${business.email}`}>{business.email}</a>
-            <p>Grebin bei Plön<br />Schleswig-Holstein</p>
+            <p>Grebin bei Plön<br />Schleswig-Holstein<br />{business.openingHours.label}</p>
+            <a className="footer-rating" href={business.mapsUrl} target="_blank" rel="noopener noreferrer">
+              <span aria-hidden="true">★★★★★</span> {business.googleRating.value} bei {business.googleRating.count} Google-Bewertungen
+            </a>
             <p className="footer-places">Zimmerei in {places.map((place, index) => <span key={place.slug}>{index > 0 && ", "}<Link href={`/region/${place.slug}`}>{place.name}</Link></span>)}</p>
             <div className="footer-social" aria-label="DS Zimmerei & Holzbau auf Social Media">
               {socialProfiles.map(({ label, href }) => {
