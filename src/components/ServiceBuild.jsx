@@ -4,13 +4,18 @@ import BuildScene, { Labels, clamp, draw, drop, growX, growY, slide, stagger } f
 
 const range = (n) => Array.from({ length: n }, (_, i) => i);
 
-/* ---------- Dachaufbau im Querschnitt (Dachsanierung & energetische Sanierung) ----------
+/* ---------- Dachaufbau im Schnitt längs zum Sparren (Dachsanierung & energetische Sanierung) ----------
    Schichten von innen nach außen wie in Dennis' Skizze:
    Innenbeplankung · Sparren mit Dämmung · Aufdopplung mit Dämmung · Sanierungsdampfbremse ·
-   Gutex-Aufsparrendämmung · Konterlattung · Traglattung · Ziegel */
-const RAFTERS = [170, 310, 450, 590, 730];
+   Gutex-Aufsparrendämmung · Konterlattung · Traglattung · Ziegel
+   Der Schnitt verläuft entlang des Sparrens: Sparren, Aufdopplung und Konterlattung liegen
+   parallel dazu und erscheinen als durchgehende Hölzer von links nach rechts. Nur die Traglattung
+   liegt quer und ist deshalb im Querschnitt (Quadrate) zu sehen. Die Dämmung zwischen den Sparren
+   liegt in diesem Schnitt dahinter – deshalb steht sie als Beschriftung direkt auf dem Holz. */
 const ROT = -12;
 const C = [500, 330];
+const X0 = 140;
+const X1 = 820;
 export const rot = ([x, y]) => {
   const a = (ROT * Math.PI) / 180;
   return [C[0] + (x - C[0]) * Math.cos(a) - (y - C[1]) * Math.sin(a), C[1] + (x - C[0]) * Math.sin(a) + (y - C[1]) * Math.cos(a)];
@@ -26,59 +31,70 @@ export const ROOF_STEPS = [
   { title: "Neueindeckung", text: "Zum Schluss wird das Dach neu eingedeckt." },
 ];
 
+// Holzmaserung in Faserrichtung (längs), leicht gewellt
+function Grain({ y0, y1, lines = 3 }) {
+  return range(lines).map((i) => {
+    const y = y0 + ((i + 1) * (y1 - y0)) / (lines + 1);
+    return <path key={i} d={`M${X0 + 8} ${y} C ${X0 + 180} ${y - 4}, ${X0 + 360} ${y + 5}, ${X1 - 8} ${y - 2}`} className="bs-grain" />;
+  });
+}
+
 function RoofStack({ s, heat = false }) {
   const leak = heat ? clamp(1 - 0.5 * s[2] - 0.4 * s[3] - 0.1 * s[5]) : 0;
-  const swap = s[1];
+  const midX = (X0 + X1) / 2;
   return (
     <>
       <g transform={`rotate(${ROT} ${C[0]} ${C[1]})`}>
         {/* Innenbeplankung */}
-        <rect x="140" y="464" width="680" height="10" className="bs-panel" style={growX(s[2])} />
-        {/* Zwischensparrendämmung */}
-        {RAFTERS.slice(0, -1).map((x, i) => (
-          <rect key={x} x={x + 40} y="334" width="100" height="128" fill="url(#bs-soft)" style={growY(stagger(s[2], i, 4))} />
-        ))}
-        {/* Sparren – einer ist geschädigt und wird ausgewechselt */}
-        {RAFTERS.map((x, i) =>
-          i === 2 ? (
-            <g key={x}>
-              <rect x={x} y="330" width="40" height="134" className="bs-wood bs-damaged" style={{ opacity: 1 - swap, transform: `translateY(${swap * 80}px)` }} />
-              <rect x={x} y="330" width="40" height="134" className="bs-wood bs-new" style={drop(swap, -120)} />
-            </g>
-          ) : (
-            <rect key={x} x={x} y="330" width="40" height="134" className={s[1] > 0.05 && s[1] < 0.95 ? "bs-wood is-check" : "bs-wood"} />
-          ),
-        )}
-        {/* Aufdopplung mit Dämmung */}
-        {RAFTERS.map((x, i) => (
-          <rect key={x} x={x} y="296" width="40" height="34" className="bs-wood-light" style={drop(stagger(s[2], i, 5), -40)} />
-        ))}
-        {RAFTERS.slice(0, -1).map((x, i) => (
-          <rect key={x} x={x + 40} y="296" width="100" height="34" fill="url(#bs-soft)" style={{ opacity: stagger(s[2], i, 4) }} />
-        ))}
+        <rect x={X0} y="464" width={X1 - X0} height="10" className="bs-panel" style={growX(s[2])} />
+
+        {/* Sparren (Bestand) – längs geschnitten: ein durchgehendes, breites Holz; beim Prüfen hervorgehoben */}
+        <g>
+          <rect x={X0} y="330" width={X1 - X0} height="134" className={s[1] > 0.05 && s[1] < 0.95 ? "bs-wood is-check" : "bs-wood"} />
+          <Grain y0={330} y1={464} lines={4} />
+          <g style={{ opacity: clamp(s[2] * 2) }}>
+            <text x={midX} y="392" textAnchor="middle" className="bs-inlabel">SPARREN</text>
+            <text x={midX} y="414" textAnchor="middle" className="bs-inlabel-sub">dazwischen Zwischensparrendämmung</text>
+          </g>
+        </g>
+
+        {/* Aufdopplung mit Dämmung – ebenfalls längs zum Sparren */}
+        <g style={drop(s[2], -40)}>
+          <rect x={X0} y="296" width={X1 - X0} height="34" className="bs-wood-light" />
+          <Grain y0={296} y1={330} lines={1} />
+          <text x={midX} y="319" textAnchor="middle" className="bs-inlabel bs-inlabel-small">AUFDOPPLUNG · dazwischen Dämmung</text>
+        </g>
+
         {/* Sanierungsdampfbremse */}
-        <path d="M130 292 H830" pathLength="1" className="bs-vapour" style={draw(s[2])} />
-        {/* Gutex Aufsparrendämmung */}
+        <path d={`M${X0 - 10} 292 H${X1 + 10}`} pathLength="1" className="bs-vapour" style={draw(s[2])} />
+
+        {/* Gutex Aufsparrendämmung – Platten */}
         {range(5).map((i) => (
-          <rect key={i} x={140 + i * 136} y="236" width="136" height="52" fill="url(#bs-fibre)" stroke="#8c6a3f" strokeWidth="1" style={drop(stagger(s[3], i, 5), -70)} />
+          <rect key={i} x={X0 + i * 136} y="236" width="136" height="52" fill="url(#bs-fibre)" stroke="#8c6a3f" strokeWidth="1" style={drop(stagger(s[3], i, 5), -70)} />
         ))}
-        {/* Konterlattung */}
-        {RAFTERS.map((x, i) => (
-          <rect key={x} x={x + 6} y="208" width="28" height="26" className="bs-wood" style={drop(stagger(clamp(s[4] * 2), i, 5))} />
-        ))}
-        {/* Traglattung */}
+
+        {/* Konterlattung – liegt auf dem Sparren und läuft mit ihm von links nach rechts */}
+        <g style={drop(clamp(s[4] * 2), -40)}>
+          <rect x={X0} y="208" width={X1 - X0} height="26" className="bs-wood" />
+          <Grain y0={208} y1={234} lines={1} />
+        </g>
+
+        {/* Traglattung – quer zum Sparren, daher im Schnitt als Quadrate */}
         {range(14).map((i) => (
           <rect key={i} x={146 + i * 49} y="186" width="20" height="20" className="bs-wood-dark" style={drop(stagger(clamp(s[4] * 2 - 1), i, 14), -30)} />
         ))}
+
         {/* neue Ziegel */}
         {range(6).map((i) => (
           <rect key={i} x={128 + i * 116} y="160" width="134" height="22" rx="4" fill="url(#bs-tile)" stroke="rgba(255,255,255,.2)" transform={`rotate(5 ${128 + i * 116} 160)`} style={drop(stagger(s[5], i, 6), -50)} />
         ))}
+
         {/* alte Eindeckung, die demontiert wird */}
         <g className="bs-old" style={{ opacity: 1 - s[0], transform: `translateY(${s[0] * -140}px)` }}>
           {range(14).map((i) => <rect key={i} x={146 + i * 49} y="310" width="18" height="18" />)}
           {range(6).map((i) => <rect key={i} x={128 + i * 116} y="284" width="134" height="20" rx="3" transform={`rotate(${4 + (i % 3)} ${128 + i * 116} 284)`} />)}
         </g>
+
         {/* Wärmeverlust (nur energetische Sanierung) */}
         {heat && [240, 380, 520, 660].map((x) => (
           <path key={x} d={`M${x} 540 V${540 - 440 * leak - 20}`} className="bs-heat" markerEnd="url(#bs-arrow)" style={{ opacity: 0.25 + leak * 0.75 }} />
@@ -86,11 +102,9 @@ function RoofStack({ s, heat = false }) {
       </g>
       <Labels s={s} items={[
         { step: 2, at: at(600, 469), x: 690, y: 590, label: "Innenbeplankung" },
-        { step: 2, at: at(330, 420), x: 330, y: 560, anchor: "end", label: "Sparren mit Dämmung" },
-        { step: 2, at: at(240, 312), x: 40, y: 230, label: "Aufdopplung mit Dämmung" },
         { step: 2, at: at(740, 292), x: 985, y: 480, anchor: "end", label: "Sanierungsdampfbremse" },
         { step: 3, at: at(300, 262), x: 40, y: 160, label: "Gutex Aufsparrendämmung" },
-        { step: 4, at: at(456, 220), x: 380, y: 70, anchor: "end", label: "Konterlattung" },
+        { step: 4, at: at(456, 221), x: 380, y: 70, anchor: "end", label: "Konterlattung" },
         { step: 4, at: at(640, 196), x: 600, y: 60, label: "Traglattung" },
         { step: 5, at: at(790, 172), x: 860, y: 110, label: "Ziegel" },
       ]} />

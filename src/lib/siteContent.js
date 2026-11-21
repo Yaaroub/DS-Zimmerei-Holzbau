@@ -35,10 +35,9 @@ export const projects = [
       { title: "Giebel und Eindeckung", text: "Der Giebel wurde neu aufgebaut und die Dachflächen mit Tonziegeln eingedeckt." },
     ],
     services: ["dachsanierung", "dachstuehle-gauben"],
-    images: [1, 2, 3].map((n) => photo(`/projekte/molfsee/dachsanierung-molfsee-luftaufnahme${n === 1 ? "" : `-0${n}`}.jpeg`, `Dachsanierung mit Gauben in Molfsee, Luftaufnahme ${n}`, `Nachher: erneuertes Dach aus der Vogelperspektive (${n})`)).concat([
-      photo("/projekte/molfsee/molfsee-1-vorher.webp", "Wohnhaus in Molfsee vor der Dachsanierung", "Vorher: Dach und Gauben vor der Sanierung"),
-    ]),
-    comparison: { before: 3, after: 0 },
+    images: [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => photo(`/projekte/molfsee/molfsee-energetische-dachsanierung-0${n}.webp`, `Energetische Dachsanierung mit neuer Gaube und Giebel in Molfsee, Ansicht ${n}`, `Nachher: Dach, Gaube und Giebel nach der Sanierung (${n})`)).concat([1, 2, 3, 4].map((n) => photo(`/projekte/molfsee/molfsee-2-vorher-0${n}.webp`, `Haus in Molfsee vor der energetischen Dachsanierung, Ansicht ${n}`, `Vorher: Zustand vor der Sanierung (${n})`))),
+    coverIndex: 7,
+    comparison: { before: 11, after: 2 },
   },
   {
     slug: "energetische-dachsanierung-molfsee",
@@ -56,9 +55,10 @@ export const projects = [
       { title: "Innenausbau und Flachdach", text: "Das gesamte Dachgeschoss wurde innen ausgebaut und das Flachdach saniert." },
     ],
     services: ["dachsanierung", "dachstuehle-gauben"],
-    images: [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => photo(`/projekte/molfsee/molfsee-energetische-dachsanierung-0${n}.webp`, `Dach- und Gaubenumbau in Molfsee, Ansicht ${n}`, `Nachher: Dach- und Gaubenumbau (${n})`)).concat([1, 2, 3, 4].map((n) => photo(`/projekte/molfsee/molfsee-2-vorher-0${n}.webp`, `Haus in Molfsee vor dem Dach- und Gaubenumbau, Ansicht ${n}`, `Vorher: Zustand vor der Sanierung (${n})`))),
-    coverIndex: 7,
-    comparison: { before: 11, after: 2 },
+    images: [1, 2, 3].map((n) => photo(`/projekte/molfsee/dachsanierung-molfsee-luftaufnahme${n === 1 ? "" : `-0${n}`}.jpeg`, `Dachstuhlumbau und Gaubenerweiterung in Molfsee, Luftaufnahme ${n}`, `Nachher: umgebautes Dach mit vergrößerten Gauben (${n})`)).concat([
+      photo("/projekte/molfsee/molfsee-1-vorher.webp", "Wohnhaus in Molfsee vor dem Dachstuhlumbau", "Vorher: Dach und Gauben vor dem Umbau"),
+    ]),
+    comparison: { before: 3, after: 0 },
   },
   {
     slug: "fassadensanierung-ploen",

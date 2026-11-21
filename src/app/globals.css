@@ -872,3 +872,9 @@ html,body { overflow-x:clip; }
 @media (max-width:560px) {
   .privacy-table > div { grid-template-columns:1fr; gap:2px; }
 }
+
+/* Dachaufbau längs zum Sparren: Maserung und Beschriftung direkt auf dem Holz */
+.roof-build .bs-grain { fill:none; stroke:rgba(122,90,51,.35); stroke-width:1.2; }
+.roof-build .bs-inlabel { fill:#4a321a; font-size:17px; font-weight:800; letter-spacing:.16em; }
+.roof-build .bs-inlabel-small { font-size:12px; letter-spacing:.1em; }
+.roof-build .bs-inlabel-sub { fill:#5e4426; font-size:13px; font-weight:500; letter-spacing:.03em; }

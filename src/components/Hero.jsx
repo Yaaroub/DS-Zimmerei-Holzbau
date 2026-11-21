@@ -3,7 +3,7 @@ import Link from "next/link";
 
 export default function Hero() {
   return <section className="home-hero">
-    <div className="home-hero-photo"><Image src="/projekte/molfsee/dachsanierung-molfsee-luftaufnahme.jpeg" alt="Realisierte Dachsanierung in Molfsee aus der Vogelperspektive" fill priority sizes="100vw" /></div>
+    <div className="home-hero-photo"><Image src="/projekte/molfsee/dachsanierung-molfsee-luftaufnahme.jpeg" alt="Dachstuhlumbau mit vergrößerten Gauben in Molfsee aus der Vogelperspektive" fill priority sizes="100vw" /></div>
     <div className="home-hero-shade" />
     <div className="page-wrap home-hero-inner">
       <div className="home-hero-content">
