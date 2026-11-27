@@ -2,7 +2,7 @@ import Link from "next/link";
 import AboutVisual from "@/components/AboutVisual";
 import { pageMetadata } from "@/lib/seo";
 
-export const metadata = pageMetadata({ title: "Über DS: Dennis Steckel und sein Team", description: "Lernen Sie DS Zimmerei & Holzbau kennen: Zimmerermeister Dennis Steckel, sein Team und die Arbeitsweise des Betriebs aus Grebin.", path: "/ueber-uns" });
+export const metadata = pageMetadata({ title: "Über uns: Zimmerermeister Dennis Steckel, Grebin", description: "DS Zimmerei & Holzbau ist der Meisterbetrieb von Zimmerermeister Dennis Steckel in Grebin bei Plön – persönlich, regional und mit festem Ansprechpartner.", path: "/ueber-uns" });
 
 export default function AboutPage() { return <main>
   <header className="page-intro"><div className="page-wrap"><h1><span className="eyebrow h1-eyebrow">Über uns · Zimmerermeister Dennis Steckel aus Grebin</span>Handwerk<br /><em>mit Haltung.</em></h1><p>Ich bin Dennis Steckel. Mit meinem Team setze ich Bauvorhaben rund um Dach und Holzbau um. Der direkte Kontakt gehört für mich von Anfang an dazu.</p></div></header>

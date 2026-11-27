@@ -5,8 +5,8 @@ import { serviceMeta } from "@/lib/serviceMeta";
 import { breadcrumbSchema, pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: "Leistungen: Dach, Holzbau & Fassade",
-  description: "Dachsanierung, Dämmung, Gauben, Holzrahmenbau, Holzfassaden, Carports, Treppen und Innenausbau – vom Zimmerermeister aus Grebin bei Plön.",
+  title: "Zimmerei-Leistungen: Dach, Gauben, Holzbau & Fassade",
+  description: "Dachsanierung & Dachdämmung, Gauben, Dachstuhl, Holzrahmenbau, Holzfassade, Carport, Terrassenüberdachung, Balkon & Dachausbau – Zimmerei aus Grebin bei Plön.",
   path: "/leistungen",
 });
 

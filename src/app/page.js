@@ -9,8 +9,9 @@ import { projects } from "@/lib/siteContent";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: "DS Zimmerei & Holzbau | Zimmerei aus Grebin bei Plön",
-  description: "DS Zimmerei & Holzbau: Meisterbetrieb für Dachsanierung, Holzbau, Fassaden und Innenausbau in Schleswig-Holstein. Leistungen und echte Projekte entdecken.",
+  title: "Zimmerei Plön & Grebin – Dachsanierung, Gauben & Holzbau | DS Zimmerei",
+  absoluteTitle: true,
+  description: "Zimmerermeister Dennis Steckel aus Grebin bei Plön: Dachsanierung mit Dämmung, Gauben, Dachstuhl, Holzfassade, Carport & Holzbau. 5,0 ★ bei Google.",
   path: "/",
 });
 

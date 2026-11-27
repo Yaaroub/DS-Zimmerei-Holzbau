@@ -10,14 +10,15 @@ export function snippet(text, max = 158) {
   return `${cut.slice(0, cut.lastIndexOf(" ")).replace(/[,;:–-]$/, "")} …`;
 }
 
-export function pageMetadata({ title, description: rawDescription, path, image = "/og-image.jpg", imageAlt }) {
+export function pageMetadata({ title, description: rawDescription, path, image = "/og-image.jpg", imageAlt, keywords, absoluteTitle = false }) {
   const description = snippet(rawDescription);
-  const fullTitle = title.includes(business.name) ? title : `${title} | ${business.name}`;
+  const fullTitle = title.includes("DS Zimmerei") ? title : `${title} | ${business.name}`;
   const imageDescription = imageAlt || `${business.name} – Meisterbetrieb in Schleswig-Holstein`;
 
   return {
-    title,
+    title: absoluteTitle ? { absolute: title } : title,
     description,
+    ...(keywords?.length ? { keywords } : {}),
     alternates: { canonical: path },
     openGraph: {
       title: fullTitle,

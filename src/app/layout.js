@@ -15,7 +15,13 @@ import { serviceArea } from "@/lib/serviceMeta";
 const siteName = business.name;
 
 const description =
-  "DS Zimmerei & Holzbau – Meisterbetrieb für Zimmerei, Dacharbeiten, Dachsanierung und individuellen Holzbau in Schleswig-Holstein. Aus Grebin für Plön, Kiel und Umgebung.";
+  "Zimmerei-Meisterbetrieb aus Grebin bei Plön: Dachsanierung mit Dämmung, Gauben, Dachstuhl, Holzrahmenbau, Holzfassade und Carport – für Plön, Preetz, Kiel und Umgebung.";
+
+const keywords = [
+  "Zimmerei Plön", "Zimmerei Grebin", "Zimmerei Kreis Plön", "Zimmerei Preetz", "Zimmerei Kiel", "Zimmermann Plön",
+  "Zimmerermeister", "Holzbau Plön", "Dachsanierung", "energetische Dachsanierung", "Dachdämmung", "Aufsparrendämmung",
+  "Gaube", "Dachstuhl", "Holzrahmenbau", "Holzfassade", "Carport Holz", "Terrassenüberdachung", "Dachausbau", "Schleswig-Holstein",
+];
 
 export const metadata = {
   metadataBase: new URL(siteUrl),
@@ -23,11 +29,29 @@ export const metadata = {
   applicationName: siteName,
 
   title: {
-    default: "DS Zimmerei & Holzbau – Zimmerei in Grebin bei Plön",
+    default: "Zimmerei Plön & Grebin – Dachsanierung, Gauben & Holzbau",
     template: "%s | DS Zimmerei",
   },
 
   description,
+  keywords,
+  authors: [{ name: "Dennis Steckel" }],
+  creator: siteName,
+  publisher: siteName,
+  category: "Zimmerei",
+  formatDetection: { telephone: true, email: true, address: true },
+
+  verification: {
+    ...(process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : {}),
+    ...(process.env.BING_SITE_VERIFICATION ? { other: { "msvalidate.01": process.env.BING_SITE_VERIFICATION } } : {}),
+  },
+
+  other: {
+    "geo.region": "DE-SH",
+    "geo.placename": "Grebin",
+    "geo.position": `${business.geo.latitude};${business.geo.longitude}`,
+    ICBM: `${business.geo.latitude}, ${business.geo.longitude}`,
+  },
 
   robots: {
     index: true,
@@ -42,7 +66,7 @@ export const metadata = {
   },
 
   openGraph: {
-    title: siteName,
+    title: "Zimmerei Plön & Grebin – Dachsanierung, Gauben & Holzbau | DS Zimmerei",
     description,
     siteName,
     locale: "de_DE",
@@ -59,7 +83,7 @@ export const metadata = {
 
   twitter: {
     card: "summary_large_image",
-    title: siteName,
+    title: "Zimmerei Plön & Grebin – Dachsanierung, Gauben & Holzbau | DS Zimmerei",
     description,
     images: ["/og-image.jpg"],
   },

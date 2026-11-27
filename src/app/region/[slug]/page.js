@@ -13,7 +13,7 @@ export async function generateMetadata({ params }) {
   const { slug } = await params;
   const place = getPlace(slug);
   if (!place) return {};
-  return pageMetadata({ title: place.seoTitle, description: place.lead, path: `/region/${slug}` });
+  return pageMetadata({ title: place.seoTitle, description: place.metaDescription || place.lead, path: `/region/${slug}` });
 }
 
 export default async function PlacePage({ params }) {

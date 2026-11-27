@@ -6,7 +6,7 @@ import { breadcrumbSchema, pageMetadata } from "@/lib/seo";
 import { siteUrl } from "@/lib/business";
 
 export function generateStaticParams() { return guides.map(({ slug }) => ({ slug })); }
-export async function generateMetadata({ params }) { const { slug } = await params; const guide = getGuide(slug); if (!guide) return {}; return pageMetadata({ title: guide.title.split(":")[0], description: guide.lead, path: `/ratgeber/${slug}` }); }
+export async function generateMetadata({ params }) { const { slug } = await params; const guide = getGuide(slug); if (!guide) return {}; return pageMetadata({ title: guide.title, description: guide.lead, path: `/ratgeber/${slug}` }); }
 
 export default async function GuidePage({ params }) {
   const { slug } = await params;

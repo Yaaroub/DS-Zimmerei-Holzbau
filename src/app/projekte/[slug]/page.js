@@ -13,7 +13,8 @@ export async function generateMetadata({ params }) {
   const project = getProject(slug);
   if (!project) return {};
   const description = `${project.lead} Fotodokumentation von DS Zimmerei & Holzbau${project.location ? ` in ${project.location}` : ""}.`;
-  return pageMetadata({ title: project.title, description, path: `/projekte/${slug}`, image: project.images[project.coverIndex || 0].src, imageAlt: project.title });
+  const metaTitle = project.location && !project.title.includes(project.location) ? `${project.title} in ${project.location}` : project.title;
+  return pageMetadata({ title: metaTitle, description, path: `/projekte/${slug}`, image: project.images[project.coverIndex || 0].src, imageAlt: project.title });
 }
 
 export default async function ProjectPage({ params }) {

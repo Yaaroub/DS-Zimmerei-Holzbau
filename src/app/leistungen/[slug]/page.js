@@ -18,7 +18,7 @@ export async function generateMetadata({ params }) {
   const service = getService(slug);
   if (!service) return {};
   const short = serviceMeta[slug]?.short || service.intro;
-  const description = `${short} Meisterbetrieb aus Grebin – für Plön, Preetz, Kiel & Umgebung.`;
+  const description = serviceMeta[slug]?.metaDescription || `${short} Meisterbetrieb aus Grebin – für Plön, Preetz, Kiel & Umgebung.`;
   return pageMetadata({ title: serviceMeta[slug]?.seoTitle || service.title, description, path: `/leistungen/${slug}`, image: service.image, imageAlt: service.title });
 }
 
