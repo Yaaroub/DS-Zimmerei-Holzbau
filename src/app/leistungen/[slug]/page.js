@@ -60,7 +60,7 @@ export default async function ServicePage({ params }) {
         <p className="service-hero-badge"><ServiceIcon slug={slug} size={34} /><span>{meta.group || service.kicker}</span></p>
         <h1>{service.title}<span className="h1-place">in Plön, Preetz, Kiel &amp; Umgebung</span></h1>
         <p>{meta.short}</p>
-        <div className="service-hero-actions"><Link href="/kontakt" className="button button-light">Vorhaben besprechen</Link><a href="tel:+491729759134" className="hero-second">0172 975 91 34</a></div>
+        <div className="service-hero-actions"><Link href={`/kontakt?leistung=${slug}`} className="button button-light">Vorhaben besprechen</Link><a href="tel:+491729759134" className="hero-second">0172 975 91 34</a></div>
         <ul className="service-hero-facts">
           <li><strong>Einsatzgebiet</strong><span>Kreis Plön, Kiel &amp; Umgebung</span></li>
           <li><strong>Referenzen</strong><span>{related.length} {related.length === 1 ? "Projekt" : "Projekte"}{places.length ? ` in ${places.join(", ")}` : ""}</span></li>
@@ -85,7 +85,7 @@ export default async function ServicePage({ params }) {
             <div><dt>Wo</dt><dd>Grebin, Plön, Preetz, Kiel und Umgebung</dd></div>
             <div><dt>Wer</dt><dd>DS Zimmerei &amp; Holzbau, Meisterbetrieb</dd></div>
           </dl>
-          <Link href="/kontakt" className="text-link">Termin vor Ort vereinbaren</Link>
+          <Link href={`/kontakt?leistung=${slug}`} className="text-link">Termin vor Ort vereinbaren</Link>
         </aside>
       </div>
     </section>
@@ -123,6 +123,6 @@ export default async function ServicePage({ params }) {
 
     <section className="section-pad section-cream"><div className="page-wrap"><div className="section-head"><div><p className="eyebrow">Weitere Leistungen</p><h2>Oft hängt das eine<br /><em>mit dem anderen zusammen.</em></h2></div></div><div className="services-grid">{others.map((item) => <ServiceTile key={item.slug} service={item} />)}</div></div></section>
 
-    <section className="final-cta"><div className="page-wrap"><p className="eyebrow">Nächster Schritt</p><h2>Beschreiben Sie uns<br /><em>Ihr Vorhaben.</em></h2><p>Eine kurze Schilderung und der Standort genügen für den ersten Kontakt. Technische Details klären wir gemeinsam.</p><Link href="/kontakt" className="button button-light">Kontakt aufnehmen</Link></div></section>
+    <section className="final-cta"><div className="page-wrap"><p className="eyebrow">Nächster Schritt</p><h2>Beschreiben Sie uns<br /><em>Ihr Vorhaben.</em></h2><p>Eine kurze Schilderung und der Standort genügen für den ersten Kontakt. Technische Details klären wir gemeinsam.</p><Link href={`/kontakt?leistung=${slug}`} className="button button-light">Kontakt aufnehmen</Link></div></section>
   </main>;
 }

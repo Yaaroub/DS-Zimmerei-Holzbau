@@ -1,790 +1,377 @@
 // src/components/KontaktSection.jsx
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import InquiryAssistant from "@/components/InquiryAssistant";
 import { useCookieConsent } from "@/components/cookies/CookieConsentProvider";
 import { business as BUSINESS } from "@/lib/business";
+
+const PHONE_DISPLAY = "0172 975 91 34";
+
+// Bereiche: Werte landen 1:1 in der Anfrage-Mail. Schlüssel = Slug der Leistungsseite (für ?leistung=…).
+const AREAS = [
+  ["dachsanierung", "Dach & Dämmung"],
+  ["dachstuehle-gauben", "Gaube & Dachstuhl"],
+  ["holzrahmenbau", "Holzbau & Anbau"],
+  ["holzfassaden", "Fassade"],
+  ["carports-terrassen", "Carport & Terrasse"],
+  ["balkone-aussentreppen", "Balkon & Treppe"],
+  ["innenausbau", "Innenausbau"],
+  ["reparaturen", "Reparatur & Schaden"],
+  ["unsicher", "Noch unsicher"],
+];
+const TIMINGS = ["Möglichst bald", "In den nächsten Monaten", "Noch offen"];
+
+const NEXT_STEPS = [
+  ["01", "Sie schildern Ihr Vorhaben", "Ein paar Sätze genügen. Fotos können Sie später per E-Mail nachreichen."],
+  ["02", "Wir melden uns persönlich", "Zimmerermeister Dennis Steckel meldet sich mit Rückfragen oder einem Terminvorschlag."],
+  ["03", "Termin vor Ort und Angebot", "Nach der Besichtigung erhalten Sie ein unverbindliches Angebot."],
+];
+
+const EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+const PHONE_RE = /^[0-9+()/\s-]{6,}$/;
+
+function validate(v) {
+  const errors = {};
+  if (!v.name.trim()) errors.name = "Bitte geben Sie Ihren Namen an.";
+  if (!v.email.trim()) errors.email = "Bitte geben Sie Ihre E-Mail-Adresse an.";
+  else if (!EMAIL_RE.test(v.email.trim())) errors.email = "Bitte prüfen Sie die E-Mail-Adresse (z. B. name@beispiel.de).";
+  if (!v.nachricht.trim()) errors.nachricht = "Bitte beschreiben Sie kurz Ihr Vorhaben.";
+  if (v.rueckruf && !v.telefon.trim()) errors.telefon = "Für einen Rückruf brauchen wir Ihre Telefonnummer.";
+  else if (v.telefon.trim() && !PHONE_RE.test(v.telefon.trim())) errors.telefon = "Bitte prüfen Sie die Telefonnummer.";
+  if (!v.dsgvo) errors.dsgvo = "Bitte bestätigen Sie den Hinweis zum Datenschutz.";
+  return errors;
+}
+
+const FIELD_ORDER = ["nachricht", "name", "email", "telefon", "dsgvo"];
 
 function GoogleMapEmbed() {
   const { effective, acceptAll } = useCookieConsent();
 
   if (!effective.external) {
     return (
-      <div className="rounded-lg border border-brand-border bg-white p-4">
-        <p className="text-sm font-semibold">Karte (Google Maps)</p>
-        <p className="mt-1 text-xs text-brand-textMuted">
-          Externe Inhalte sind deaktiviert. Zum Laden der Karte bitte zustimmen.
-        </p>
-
-        <div className="mt-3 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={acceptAll}
-            className="
-              inline-flex items-center justify-center
-              rounded-full bg-brand-green px-4 py-2
-              text-xs font-semibold text-black
-              hover:brightness-110 transition
-              focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-green/30
-            "
-          >
-            Karte laden
-          </button>
-
-          <button
-            type="button"
-            onClick={() => window.dispatchEvent(new Event("open-cookie-settings"))}
-            className="
-              inline-flex items-center justify-center
-              rounded-full border border-brand-border bg-white px-4 py-2
-              text-xs font-semibold text-brand-textMuted
-              hover:text-brand-text hover:border-brand-green/40 transition
-              focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-green/20
-            "
-          >
-            Einstellungen
-          </button>
+      <div className="cf-map-placeholder">
+        <p>Die Karte wird von Google Maps geladen. Dabei werden Daten an Google übertragen.</p>
+        <div className="cf-map-actions">
+          <button type="button" onClick={acceptAll}>Karte laden</button>
+          <a href={BUSINESS.mapsUrl} target="_blank" rel="noopener noreferrer">In Google Maps öffnen</a>
         </div>
-
-        <p className="mt-3 text-[11px] md:text-xs text-brand-textMuted leading-relaxed">
-          Hinweis: Beim Laden der Karte können Daten an Google übertragen werden.
-        </p>
       </div>
     );
   }
 
   return (
-    <>
-      <div className="relative w-full overflow-hidden rounded-lg border border-brand-border bg-white h-[140px] sm:h-[160px] md:h-[180px]">
-        <iframe
-          title={`Standort ${BUSINESS.name} in Google Maps`}
-          src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2334.1809263008035!2d10.483522811669367!3d54.19458047243291!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x47b267e6e06c85e1%3A0x2d127a08d29f8f8f!2sDS%20Zimmerei%20%26%20Holzbau!5e0!3m2!1sde!2sde!4v1768941897096!5m2!1sde!2sde"
-          className="absolute inset-0 h-full w-full"
-          style={{ border: 0 }}
-          loading="lazy"
-          referrerPolicy="no-referrer-when-downgrade"
-          allowFullScreen
-        />
-      </div>
-
-      <p className="mt-3 text-[11px] md:text-xs text-brand-textMuted leading-relaxed">
-        Hinweis: Beim Laden der Karte können Daten an Google übertragen werden.
-      </p>
-    </>
+    <div className="cf-map">
+      <iframe
+        title={`Standort ${BUSINESS.name} in Google Maps`}
+        src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2334.1809263008035!2d10.483522811669367!3d54.19458047243291!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x47b267e6e06c85e1%3A0x2d127a08d29f8f8f!2sDS%20Zimmerei%20%26%20Holzbau!5e0!3m2!1sde!2sde!4v1768941897096!5m2!1sde!2sde"
+        loading="lazy"
+        referrerPolicy="no-referrer-when-downgrade"
+        allowFullScreen
+      />
+    </div>
   );
 }
 
+function FieldError({ id, message }) {
+  if (!message) return null;
+  return <p id={id} className="cf-error">{message}</p>;
+}
+
 export default function KontaktSection() {
-  const [sent, setSent] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState("");
-  const [wantCallback, setWantCallback] = useState(false);
+  const [values, setValues] = useState({
+    bereich: "",
+    zeitrahmen: "",
+    nachricht: "",
+    ort: "",
+    name: "",
+    email: "",
+    telefon: "",
+    rueckruf: false,
+    rueckrufZeit: "",
+    dsgvo: false,
+    website: "",
+  });
+  const [errors, setErrors] = useState({});
+  const [attempted, setAttempted] = useState(false);
+  const [status, setStatus] = useState("idle"); // idle | sending | sent | failed
+  const [serverMessage, setServerMessage] = useState("");
+  const [result, setResult] = useState(null);
+
   // Spamschutz: Bots senden sofort ab. Gemessen wird nur die Dauer seit dem Laden –
   // mit der monotonen Browser-Uhr, damit eine falsch gestellte Geräteuhr keine Rolle spielt.
   const formStartedAt = useRef(0);
+  const formRef = useRef(null);
+  const resultRef = useRef(null);
 
   useEffect(() => {
     formStartedAt.current = performance.now();
+    // Vorauswahl aus Links wie /kontakt?leistung=dachsanierung oder /kontakt?ort=Plön
+    const params = new URLSearchParams(window.location.search);
+    const area = AREAS.find(([slug]) => slug === params.get("leistung"));
+    const place = (params.get("ort") || "").slice(0, 80);
+    if (area || place) {
+      setValues((v) => ({ ...v, bereich: area ? area[1] : v.bereich, ort: place || v.ort }));
+    }
   }, []);
 
-  const successRef = useRef(null);
-  const errorRef = useRef(null);
-  const formRef = useRef(null);
+  useEffect(() => {
+    if ((status === "sent" || status === "failed") && resultRef.current) resultRef.current.focus();
+  }, [status]);
 
-  const SUBJECTS = useMemo(
-    () => [
-      "Allgemeine Anfrage",
-      "Dachsanierung / Neueindeckung",
-      "Dachfenster / Dachflächenfenster",
-      "Carport / Terrasse / Überdachung",
-      "Gaube / Anbau / Aufstockung",
-      "Innenausbau / Trockenbau",
-      "Fassade / Holzverkleidung",
-      "Reparatur / Sturmschaden",
-    ],
-    []
-  );
-
-  const validate = (payload) => {
-    if (!payload.name?.trim()) return "Bitte geben Sie Ihren Namen an.";
-    if (!payload.email?.trim()) return "Bitte geben Sie Ihre E-Mail-Adresse an.";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email))
-      return "Bitte geben Sie eine gültige E-Mail-Adresse an.";
-
-    // ✅ Pflichtfeld: Vorhaben
-    if (!payload.nachricht?.trim())
-      return "Bitte beschreiben Sie Ihr Vorhaben / Projekt.";
-
-    // Rückruf erfordert Telefon
-    if (payload.rueckruf) {
-      if (!payload.telefon?.trim())
-        return "Für einen Rückruf benötigen wir Ihre Telefonnummer.";
-      // leichte Plausibilitätsprüfung
-      if (!/^[0-9+()\/\s-]{6,}$/.test(payload.telefon.trim()))
-        return "Bitte geben Sie eine gültige Telefonnummer an.";
-    }
-
-    if (!payload.dsgvo) {
-      return "Bitte bestätigen Sie, dass Sie die Datenschutzerklärung zur Kenntnis genommen haben.";
-    }
-
-    // Honeypot
-    if (payload.website) return "Spam erkannt.";
-
-    return "";
+  const set = (key) => (event) => {
+    const value = event.target.type === "checkbox" ? event.target.checked : event.target.value;
+    setValues((v) => {
+      const next = { ...v, [key]: value };
+      if (attempted) setErrors(validate(next));
+      return next;
+    });
   };
 
-  useEffect(() => {
-    // Fokus-Management: nach Erfolg/Fehler sichtbar fokusieren
-    if (sent && successRef.current) successRef.current.focus();
-  }, [sent]);
+  const choose = (key, value) => setValues((v) => ({ ...v, [key]: v[key] === value ? "" : value }));
 
-  useEffect(() => {
-    if (errorMsg && errorRef.current) errorRef.current.focus();
-  }, [errorMsg]);
+  const describedBy = (key, hint) => [hint, errors[key] ? `${key}-error` : null].filter(Boolean).join(" ") || undefined;
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setSent(false);
-    setErrorMsg("");
-    setLoading(true);
+  const mailtoFallback = () => {
+    const lines = [
+      values.bereich && `Bereich: ${values.bereich}`,
+      values.zeitrahmen && `Zeitrahmen: ${values.zeitrahmen}`,
+      values.ort && `Ort: ${values.ort}`,
+      "",
+      values.nachricht,
+      "",
+      values.name,
+      values.telefon && `Telefon: ${values.telefon}`,
+      values.rueckruf && `Bitte um Rückruf${values.rueckrufZeit ? ` (${values.rueckrufZeit})` : ""}`,
+    ].filter((line) => line !== false && line !== undefined);
+    const subject = `Anfrage: ${values.bereich || "Vorhaben"}${values.ort ? ` – ${values.ort}` : ""}`;
+    return `mailto:${BUSINESS.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join("\n"))}`;
+  };
 
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setAttempted(true);
+    const found = validate(values);
+    setErrors(found);
+    if (Object.keys(found).length) {
+      const first = FIELD_ORDER.find((key) => found[key]);
+      formRef.current?.elements[first]?.focus();
+      return;
+    }
+
+    setStatus("sending");
+    setServerMessage("");
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 20_000);
+    const timeout = setTimeout(() => controller.abort(), 25_000);
 
     try {
-      const formData = new FormData(e.target);
-
-      const payload = {
-        name: (formData.get("name") || "").toString(),
-        telefon: (formData.get("telefon") || "").toString(),
-        email: (formData.get("email") || "").toString(),
-        nachricht: (formData.get("nachricht") || "").toString(),
-        betreff: (formData.get("betreff") || "").toString(),
-        leistung: (formData.get("leistung") || "").toString(),
-        plz: (formData.get("plz") || "").toString(),
-        ort: (formData.get("ort") || "").toString(),
-        strasse: (formData.get("strasse") || "").toString(),
-        rueckruf: formData.get("rueckruf") === "ja",
-        rueckrufZeit: (formData.get("rueckrufZeit") || "").toString(),
-        dsgvo: formData.get("dsgvo") === "ja",
-        website: (formData.get("website") || "").toString(),
-      };
-
-      const err = validate(payload);
-      if (err) throw new Error(err);
-
+      const formData = new FormData();
+      for (const [key, value] of Object.entries(values)) {
+        if (typeof value === "boolean") {
+          if (value) formData.set(key, "ja");
+        } else {
+          formData.set(key, value.trim());
+        }
+      }
       const elapsed = formStartedAt.current ? Math.round(performance.now() - formStartedAt.current) : 0;
       formData.set("formElapsedMs", String(elapsed));
 
-      const res = await fetch("/api/contact", {
-        method: "POST",
-        body: formData,
-        signal: controller.signal,
-      });
-
-      const ct = res.headers.get("content-type") || "";
-      let data = {};
-      if (ct.includes("application/json")) {
-        data = await res.json().catch(() => ({}));
-      } else {
-        const txt = await res.text().catch(() => "");
-        data = { error: txt?.slice(0, 300) || "" };
-      }
+      const res = await fetch("/api/contact", { method: "POST", body: formData, signal: controller.signal });
+      const data = await res.json().catch(() => ({}));
 
       if (!res.ok || data?.ok === false) {
-        const detail = data?.error ? ` (${data.error})` : "";
-        throw new Error(
-          `Senden fehlgeschlagen (HTTP ${res.status})${detail}` ||
-            "Fehler beim Senden. Bitte später erneut versuchen."
-        );
+        // 400er-Meldungen des Servers sind für Besucher verständlich formuliert; alles andere nicht.
+        setServerMessage(res.status >= 400 && res.status < 500 && data?.error ? data.error : "");
+        setStatus("failed");
+        return;
       }
 
-      setSent(true);
-      e.target.reset();
-      setWantCallback(false);
-    } catch (err) {
-      console.error(err);
-
-      if (err?.name === "AbortError") {
-        setErrorMsg(
-          "Zeitüberschreitung. Bitte erneut versuchen oder uns direkt anrufen."
-        );
-      } else {
-        setErrorMsg(
-          err?.message ||
-            "Es ist ein Fehler aufgetreten. Bitte versuchen Sie es später erneut oder rufen Sie uns direkt an."
-        );
-      }
+      setResult({ name: values.name.trim().split(/\s+/)[0], email: values.email.trim(), autoReply: Boolean(data?.autoReply), rueckruf: values.rueckruf });
+      setStatus("sent");
+    } catch (error) {
+      setServerMessage(error?.name === "AbortError" ? "Die Verbindung hat zu lange gedauert." : "");
+      setStatus("failed");
     } finally {
       clearTimeout(timeout);
-      setLoading(false);
     }
   };
 
-  // Für better a11y: IDs für descriptions
-  const hintNachrichtId = "nachricht-hint";
-  const dsgvoHintId = "dsgvo-hint";
+  const resetForm = () => {
+    setValues((v) => ({ ...v, bereich: "", zeitrahmen: "", nachricht: "", ort: "", rueckruf: false, rueckrufZeit: "", dsgvo: false }));
+    setAttempted(false);
+    setErrors({});
+    setResult(null);
+    setStatus("idle");
+    formStartedAt.current = performance.now();
+  };
 
   return (
-    <section
-      id="kontakt"
-      aria-labelledby="kontakt-heading"
-      className="
-        contact-section
-        bg-[linear-gradient(180deg,#FFFFFF_0%,#F7F8FA_100%)]
-        text-brand-text
-        py-24 md:py-32
-        px-6
-        border-t border-brand-border
-      "
-    >
-      <div className="max-w-7xl mx-auto mb-16">
-        <InquiryAssistant onApply={(message) => {
-          const form = formRef.current;
-          if (!form) return;
-          form.elements.nachricht.value = message;
-          form.elements.nachricht.focus();
-          form.scrollIntoView({ behavior: "smooth", block: "start" });
-        }} />
-      </div>
-
-      <div className="max-w-7xl mx-auto grid gap-12 md:grid-cols-[1.3fr,1fr] items-start">
-        {/* TEXT / LOCAL / MAP */}
-        <div className="space-y-6">
-          <div className="space-y-3">
-            <p className="text-brand-green uppercase tracking-[0.25em] text-sm font-semibold">
-              Kontakt
-            </p>
-
-            <h2
-              id="kontakt-heading"
-              className="text-3xl md:text-4xl font-bold tracking-tight"
-            >
-              Angebot anfordern oder Rückruf vereinbaren
-            </h2>
-
-            <p className="text-brand-textMuted text-sm md:text-base max-w-xl leading-relaxed">
-              Beschreiben Sie uns Ihr Vorhaben – wir melden uns zeitnah mit Rückfragen
-              oder einem unverbindlichen Angebot.
-            </p>
-          </div>
-
-          {/* Quick Value Props */}
-          <div className="grid gap-3 text-sm text-brand-textMuted">
-            <p>• Zimmerer- &amp; Dacharbeiten für Neu- und Bestandsbauten</p>
-            <p>• Sanierungen, Gauben, Carports, Terrassen, Fassaden</p>
-            <p>• Fenster- &amp; Türenaustausch, Innenausbau, Dachflächenfenster</p>
-            <p className="pt-1">
-              <Link
-                href="/leistungen"
-                className="underline underline-offset-4 hover:text-brand-text"
-              >
-                Leistungen ansehen
-              </Link>
-              <span className="text-brand-textMuted"> · </span>
-              <Link
-                href="/projekte"
-                className="underline underline-offset-4 hover:text-brand-text"
-              >
-                Projekte ansehen
-              </Link>
-            </p>
-          </div>
-
-          {/* Rückruf Info Box (Anchor target for Hero) */}
-          <div
-            id="rueckruf"
-            className="
-              scroll-mt-28
-              rounded-2xl
-              border border-brand-border
-              bg-brand-surface
-              p-5 md:p-6
-              shadow-[0_12px_30px_rgba(15,23,42,0.08)]
-            "
-          >
-            <div className="border-l-[3px] border-brand-green/70 pl-4">
-              <p className="text-xs uppercase tracking-[0.22em] text-brand-textMuted">
-                Rückruf gewünscht?
+    <section id="kontakt" className="cf-section" aria-labelledby="kontakt-heading">
+      <div className="page-wrap cf-grid">
+        {/* ---------------------------------------------------------------- Formular */}
+        <div className="cf-card">
+          {status === "sent" && result ? (
+            <div ref={resultRef} tabIndex={-1} role="status" className="cf-success">
+              <p className="eyebrow">Anfrage gesendet</p>
+              <h2 id="kontakt-heading">Vielen Dank{result.name ? `, ${result.name}` : ""}.<br /><em>Wir melden uns.</em></h2>
+              <p>
+                Ihre Anfrage ist bei uns angekommen. Dennis Steckel meldet sich persönlich bei Ihnen
+                {result.rueckruf ? " – wie gewünscht telefonisch." : "."}
               </p>
-              <p className="text-base font-semibold mt-1">
-                Wir melden uns telefonisch bei Ihnen.
-              </p>
-              <p className="mt-2 text-sm text-brand-textMuted leading-relaxed">
-                Telefonnummer eintragen und Rückruf aktivieren – optional mit Wunschzeit.
-              </p>
-            </div>
-          </div>
-
-          {/* Direktkontakt + NAP (Local SEO) */}
-          <div className="rounded-2xl border border-brand-border bg-white/70 p-5 md:p-6 shadow-[0_12px_30px_rgba(15,23,42,0.06)]">
-            <p className="text-sm font-semibold">Direktkontakt</p>
-
-            <div className="mt-3 grid gap-2 text-sm text-brand-textMuted">
-              <a
-                className="underline underline-offset-4 hover:text-brand-text"
-                href={`tel:${BUSINESS.telephone}`}
-              >
-                Telefon: {BUSINESS.telephone.replace("+49", "0")}
-              </a>
-
-              <a
-                className="underline underline-offset-4 hover:text-brand-text"
-                href={`mailto:${BUSINESS.email}`}
-              >
-                E-Mail: {BUSINESS.email}
-              </a>
-
-              {/* NAP Text (sehr gut für Local SEO) */}
-              <div className="pt-2 text-xs leading-relaxed">
-                <p className="font-semibold text-brand-text">{BUSINESS.name}</p>
-                <p>
-                  {BUSINESS.address.streetAddress ? (
-                    <>
-                      {BUSINESS.address.streetAddress},{" "}
-                      {BUSINESS.address.postalCode} {BUSINESS.address.addressLocality}
-                    </>
-                  ) : (
-                    <>
-                      {BUSINESS.address.postalCode} {BUSINESS.address.addressLocality},{" "}
-                      {BUSINESS.address.addressRegion}
-                    </>
-                  )}
-                </p>
-                <p className="text-brand-textMuted">{BUSINESS.serviceAreaText}</p>
+              {result.autoReply ? (
+                <p className="cf-success-note">Eine Eingangsbestätigung ist unterwegs an <strong>{result.email}</strong>. Bitte schauen Sie auch im Spam-Ordner nach.</p>
+              ) : null}
+              <p className="cf-success-note">Fotos helfen bei der ersten Einschätzung: Schicken Sie sie gern an <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a>.</p>
+              <div className="cf-success-actions">
+                <Link href="/projekte" className="button button-dark">Projekte ansehen</Link>
+                <button type="button" className="cf-link-button" onClick={resetForm}>Weitere Anfrage senden</button>
               </div>
             </div>
-          </div>
-
-          {/* Standort + Map */}
-          <div
-            className="
-              rounded-xl border border-brand-border bg-white/60
-              p-4
-              shadow-[0_8px_20px_rgba(15,23,42,0.05)]
-            "
-            aria-labelledby="standort-heading"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p id="standort-heading" className="text-sm font-semibold">
-                  Standort
-                </p>
-                <p className="mt-0.5 text-xs text-brand-textMuted">
-                  {BUSINESS.address.postalCode} {BUSINESS.address.addressLocality},{" "}
-                  {BUSINESS.address.addressRegion}
-                </p>
+          ) : (
+            <form ref={formRef} onSubmit={handleSubmit} noValidate aria-labelledby="kontakt-heading">
+              <div className="cf-head">
+                <p className="eyebrow">Anfrageformular</p>
+                <h2 id="kontakt-heading">Ihr Vorhaben<br /><em>in wenigen Schritten.</em></h2>
+                <p>Pflichtfelder sind mit * markiert. Alles andere hilft uns, Sie schneller und genauer zu beraten.</p>
               </div>
 
-              <a
-                href={BUSINESS.mapsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="
-                  text-[11px]
-                  underline underline-offset-4
-                  text-brand-textMuted
-                  hover:text-brand-text
-                  whitespace-nowrap
-                "
-              >
-                Google Maps öffnen
-              </a>
-            </div>
+              {/* Honeypot: für Menschen unsichtbar */}
+              <div className="cf-hp" aria-hidden="true">
+                <label>Website<input name="website" type="text" tabIndex={-1} autoComplete="off" value={values.website} onChange={set("website")} /></label>
+              </div>
 
-            <div className="mt-3">
-              <GoogleMapEmbed />
-            </div>
-          </div>
-        </div>
-
-        {/* FORM */}
-        <div
-          className="
-            bg-brand-surface
-            border border-brand-border
-            rounded-2xl
-            p-6 md:p-8
-            shadow-[0_12px_30px_rgba(15,23,42,0.08)]
-          "
-          aria-labelledby="formular-heading"
-        >
-          <p id="formular-heading" className="text-sm font-semibold">
-            Anfrageformular
-          </p>
-
-          <form ref={formRef} onSubmit={handleSubmit} className="mt-4 space-y-4 text-sm" noValidate>
-            {/* Honeypot */}
-            <div className="hidden">
-              <label>
-                Website
-                <input name="website" type="text" tabIndex={-1} autoComplete="off" />
-              </label>
-            </div>
-
-            {/* Betreff + Leistung */}
-            <div className="grid md:grid-cols-2 gap-4">
-              <div>
-                <label className="block mb-1 text-brand-textMuted" htmlFor="betreff">
-                  Betreff
-                </label>
-                <select
-                  id="betreff"
-                  name="betreff"
-                  defaultValue={SUBJECTS[0]}
-                  className="
-                    w-full rounded-lg bg-white
-                    border border-brand-border px-3 py-2
-                    text-sm text-brand-text
-                    outline-none
-                    focus:border-brand-green/60
-                    focus:ring-2 focus:ring-brand-green/20
-                  "
-                >
-                  {SUBJECTS.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
+              <fieldset className="cf-step">
+                <legend><span>01</span> Worum geht es?</legend>
+                <div className="cf-chips" role="group" aria-label="Bereich auswählen">
+                  {AREAS.map(([slug, label]) => (
+                    <button key={slug} type="button" aria-pressed={values.bereich === label} onClick={() => choose("bereich", label)}>{label}</button>
                   ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block mb-1 text-brand-textMuted" htmlFor="leistung">
-                  Leistung / Bereich
-                </label>
-                <select
-                  id="leistung"
-                  name="leistung"
-                  defaultValue="Beratung"
-                  className="
-                    w-full rounded-lg bg-white
-                    border border-brand-border px-3 py-2
-                    text-sm text-brand-text
-                    outline-none
-                    focus:border-brand-green/60
-                    focus:ring-2 focus:ring-brand-green/20
-                  "
-                >
-                  <option value="Beratung">Beratung</option>
-                  <option value="Angebot">Angebot</option>
-                  <option value="Reparatur">Reparatur</option>
-                  <option value="Notfall/Sturmschaden">Notfall / Sturmschaden</option>
-                </select>
-              </div>
-            </div>
-
-            {/* Name / Telefon */}
-            <div className="grid md:grid-cols-2 gap-4">
-              <div>
-                <label className="block mb-1 text-brand-textMuted" htmlFor="name">
-                  Name <span className="text-brand-green">*</span>
-                </label>
-                <input
-                  id="name"
-                  name="name"
-                  type="text"
-                  required
-                  autoComplete="name"
-                  className="
-                    w-full rounded-lg bg-white
-                    border border-brand-border px-3 py-2
-                    text-sm text-brand-text
-                    outline-none
-                    focus:border-brand-green/60
-                    focus:ring-2 focus:ring-brand-green/20
-                  "
-                  aria-invalid={Boolean(errorMsg) ? "true" : "false"}
-                />
-              </div>
-
-              <div>
-                <label className="block mb-1 text-brand-textMuted" htmlFor="telefon">
-                  Telefon{" "}
-                  {wantCallback ? <span className="text-brand-green">*</span> : null}
-                </label>
-                <input
-                  id="telefon"
-                  name="telefon"
-                  type="tel"
-                  autoComplete="tel"
-                  inputMode="tel"
-                  placeholder="z. B. 0172 1234567"
-                  required={wantCallback}
-                  pattern={wantCallback ? "^[0-9+()\\/\\s-]{6,}$" : undefined}
-                  className="
-                    w-full rounded-lg bg-white
-                    border border-brand-border px-3 py-2
-                    text-sm text-brand-text
-                    outline-none
-                    focus:border-brand-green/60
-                    focus:ring-2 focus:ring-brand-green/20
-                  "
-                />
-              </div>
-            </div>
-
-            {/* Email */}
-            <div>
-              <label className="block mb-1 text-brand-textMuted" htmlFor="email">
-                E-Mail <span className="text-brand-green">*</span>
-              </label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                required
-                autoComplete="email"
-                inputMode="email"
-                className="
-                  w-full rounded-lg bg-white
-                  border border-brand-border px-3 py-2
-                  text-sm text-brand-text
-                  outline-none
-                  focus:border-brand-green/60
-                  focus:ring-2 focus:ring-brand-green/20
-                "
-              />
-            </div>
-
-            {/* Adresse */}
-            <div className="grid md:grid-cols-3 gap-4">
-              <div>
-                <label className="block mb-1 text-brand-textMuted" htmlFor="plz">
-                  PLZ
-                </label>
-                <input
-                  id="plz"
-                  name="plz"
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="postal-code"
-                  placeholder="z. B. 24329"
-                  className="
-                    w-full rounded-lg bg-white
-                    border border-brand-border px-3 py-2
-                    text-sm text-brand-text
-                    outline-none
-                    focus:border-brand-green/60
-                    focus:ring-2 focus:ring-brand-green/20
-                  "
-                />
-              </div>
-
-              <div className="md:col-span-2">
-                <label className="block mb-1 text-brand-textMuted" htmlFor="ort">
-                  Ort
-                </label>
-                <input
-                  id="ort"
-                  name="ort"
-                  type="text"
-                  autoComplete="address-level2"
-                  placeholder="z. B. Grebin"
-                  className="
-                    w-full rounded-lg bg-white
-                    border border-brand-border px-3 py-2
-                    text-sm text-brand-text
-                    outline-none
-                    focus:border-brand-green/60
-                    focus:ring-2 focus:ring-brand-green/20
-                  "
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block mb-1 text-brand-textMuted" htmlFor="strasse">
-                Straße / Hausnummer (optional)
-              </label>
-              <input
-                id="strasse"
-                name="strasse"
-                type="text"
-                autoComplete="street-address"
-                placeholder="z. B. Behler Weg 11"
-                className="
-                  w-full rounded-lg bg-white
-                  border border-brand-border px-3 py-2
-                  text-sm text-brand-text
-                  outline-none
-                  focus:border-brand-green/60
-                  focus:ring-2 focus:ring-brand-green/20
-                "
-              />
-            </div>
-
-            {/* Vorhaben / Projekt */}
-            <div>
-              <label className="block mb-1 text-brand-textMuted" htmlFor="nachricht">
-                Ihr Vorhaben / Projekt <span className="text-brand-green">*</span>
-              </label>
-              <textarea
-                id="nachricht"
-                name="nachricht"
-                rows={4}
-                required
-                className="
-                  w-full rounded-lg bg-white
-                  border border-brand-border px-3 py-2
-                  text-sm text-brand-text
-                  outline-none
-                  focus:border-brand-green/60
-                  focus:ring-2 focus:ring-brand-green/20
-                  resize-none
-                "
-                placeholder="z.B. Dachsanierung, Gaube, Anbau, Carport, Fenster-/Türentausch…"
-                aria-describedby={hintNachrichtId}
-              />
-              <p
-                id={hintNachrichtId}
-                className="mt-2 text-[11px] text-brand-textMuted leading-relaxed"
-              >
-                Bitte kurz beschreiben: Was soll gemacht werden? Wo (Ort/PLZ)? Und bis wann?
-              </p>
-            </div>
-
-            <p className="text-[11px] text-brand-textMuted">
-              Fotos/PDFs können Sie nach dem Erstkontakt per E-Mail nachreichen.
-            </p>
-
-            {/* Rückruf */}
-            <div className="mt-3 space-y-2">
-              <p className="block text-brand-text font-semibold">Rückrufvereinbarung</p>
-
-              <div className="flex items-start gap-2">
-                <input
-                  id="rueckrufCheck"
-                  name="rueckruf"
-                  type="checkbox"
-                  value="ja"
-                  checked={wantCallback}
-                  onChange={(e) => setWantCallback(e.target.checked)}
-                  className="
-                    mt-0.5 h-4 w-4 rounded
-                    border border-brand-border
-                    bg-white
-                    text-brand-green
-                    focus:ring-2 focus:ring-brand-green/20
-                  "
-                />
-                <label htmlFor="rueckrufCheck" className="text-xs text-brand-textMuted">
-                  Ich wünsche einen telefonischen Rückruf.
-                </label>
-              </div>
-
-              {wantCallback && (
-                <div className="rounded-xl border border-brand-border bg-white/70 p-4">
-                  <label className="block mb-1 text-brand-textMuted text-xs" htmlFor="rueckrufZeit">
-                    Bevorzugte Rückrufzeit (optional)
-                  </label>
-                  <input
-                    id="rueckrufZeit"
-                    name="rueckrufZeit"
-                    type="text"
-                    placeholder="z.B. werktags zwischen 16 und 18 Uhr"
-                    className="
-                      w-full rounded-lg bg-white
-                      border border-brand-border px-3 py-2
-                      text-xs text-brand-text
-                      outline-none
-                      focus:border-brand-green/60
-                      focus:ring-2 focus:ring-brand-green/20
-                    "
-                  />
-                  <p className="mt-2 text-[11px] text-brand-textMuted">
-                    Tipp: Wenn es dringend ist, schreiben Sie „Dringend“ in die Nachricht.
-                  </p>
                 </div>
-              )}
-            </div>
+                <p className="cf-sub">Wann soll es losgehen?</p>
+                <div className="cf-chips" role="group" aria-label="Zeitrahmen auswählen">
+                  {TIMINGS.map((label) => (
+                    <button key={label} type="button" aria-pressed={values.zeitrahmen === label} onClick={() => choose("zeitrahmen", label)}>{label}</button>
+                  ))}
+                </div>
+              </fieldset>
 
-            {/* DSGVO */}
-            <div className="mt-3 space-y-2">
-              <div className="flex items-start gap-2">
-                <input
-                  id="dsgvo"
-                  name="dsgvo"
-                  type="checkbox"
-                  value="ja"
-                  className="
-                    mt-0.5 h-4 w-4 rounded
-                    border border-brand-border
-                    bg-white
-                    text-brand-green
-                    focus:ring-2 focus:ring-brand-green/20
-                  "
-                  required
-                  aria-describedby={dsgvoHintId}
-                />
-                <label htmlFor="dsgvo" className="text-xs text-brand-textMuted">
-                  Ich habe die{" "}
-                  <a
-                    href="/datenschutz#kontakt"
-                    className="underline underline-offset-4 hover:text-brand-text"
-                  >
-                    Datenschutzerklärung
-                  </a>{" "}
-                  zur Kenntnis genommen. Meine Angaben werden nur zur Bearbeitung meiner Anfrage verwendet.
+              <fieldset className="cf-step">
+                <legend><span>02</span> Ihr Vorhaben</legend>
+                <div className="cf-field">
+                  <label htmlFor="cf-nachricht">Was soll gemacht werden? *</label>
+                  <textarea
+                    id="cf-nachricht"
+                    name="nachricht"
+                    rows={5}
+                    maxLength={6000}
+                    value={values.nachricht}
+                    onChange={set("nachricht")}
+                    placeholder="z. B. Unser Dach von 1975 soll neu gedeckt und gedämmt werden, dazu wünschen wir uns eine Gaube zur Gartenseite."
+                    aria-invalid={errors.nachricht ? "true" : "false"}
+                    aria-describedby={describedBy("nachricht", "cf-nachricht-hint")}
+                  />
+                  <p id="cf-nachricht-hint" className="cf-hint">Hilfreich: Gebäudeart und Baujahr, ungefähre Größe, bekannte Schäden.</p>
+                  <FieldError id="nachricht-error" message={errors.nachricht} />
+                </div>
+                <div className="cf-field">
+                  <label htmlFor="cf-ort">Ort oder PLZ des Objekts</label>
+                  <input id="cf-ort" name="ort" type="text" maxLength={80} autoComplete="address-level2" value={values.ort} onChange={set("ort")} placeholder="z. B. 24306 Plön" />
+                </div>
+              </fieldset>
+
+              <fieldset className="cf-step">
+                <legend><span>03</span> So erreichen wir Sie</legend>
+                <div className="cf-row">
+                  <div className="cf-field">
+                    <label htmlFor="cf-name">Name *</label>
+                    <input id="cf-name" name="name" type="text" maxLength={120} autoComplete="name" value={values.name} onChange={set("name")} aria-invalid={errors.name ? "true" : "false"} aria-describedby={describedBy("name")} />
+                    <FieldError id="name-error" message={errors.name} />
+                  </div>
+                  <div className="cf-field">
+                    <label htmlFor="cf-email">E-Mail *</label>
+                    <input id="cf-email" name="email" type="email" maxLength={200} autoComplete="email" inputMode="email" value={values.email} onChange={set("email")} aria-invalid={errors.email ? "true" : "false"} aria-describedby={describedBy("email")} />
+                    <FieldError id="email-error" message={errors.email} />
+                  </div>
+                </div>
+                <div className="cf-field">
+                  <label htmlFor="cf-telefon">Telefon {values.rueckruf ? "*" : <span className="cf-optional">(optional)</span>}</label>
+                  <input id="cf-telefon" name="telefon" type="tel" maxLength={60} autoComplete="tel" inputMode="tel" value={values.telefon} onChange={set("telefon")} placeholder="z. B. 0172 1234567" aria-invalid={errors.telefon ? "true" : "false"} aria-describedby={describedBy("telefon")} />
+                  <FieldError id="telefon-error" message={errors.telefon} />
+                </div>
+                <label className="cf-check">
+                  <input type="checkbox" name="rueckruf" checked={values.rueckruf} onChange={set("rueckruf")} />
+                  <span>Bitte rufen Sie mich zurück.</span>
                 </label>
+                {values.rueckruf ? (
+                  <div className="cf-field cf-indent">
+                    <label htmlFor="cf-rueckrufZeit">Wann passt es Ihnen? <span className="cf-optional">(optional)</span></label>
+                    <input id="cf-rueckrufZeit" name="rueckrufZeit" type="text" maxLength={140} value={values.rueckrufZeit} onChange={set("rueckrufZeit")} placeholder="z. B. werktags ab 16 Uhr" />
+                  </div>
+                ) : null}
+              </fieldset>
+
+              <div className="cf-submit">
+                <label className="cf-check">
+                  <input type="checkbox" name="dsgvo" checked={values.dsgvo} onChange={set("dsgvo")} aria-invalid={errors.dsgvo ? "true" : "false"} aria-describedby={describedBy("dsgvo")} />
+                  <span>
+                    Ich habe die <a href="/datenschutz#kontakt" target="_blank">Datenschutzerklärung</a> zur Kenntnis genommen.
+                    Meine Angaben werden nur zur Bearbeitung meiner Anfrage verwendet. *
+                  </span>
+                </label>
+                <FieldError id="dsgvo-error" message={errors.dsgvo} />
+
+                {status === "failed" ? (
+                  <div ref={resultRef} tabIndex={-1} role="alert" className="cf-failed">
+                    <p><strong>Ihre Anfrage konnte gerade nicht gesendet werden.</strong>{serverMessage ? ` ${serverMessage}` : ""}</p>
+                    <p>Ihre Angaben bleiben erhalten. Versuchen Sie es noch einmal oder erreichen Sie uns direkt:</p>
+                    <div className="cf-failed-actions">
+                      <a href={`tel:${BUSINESS.telephone}`}>Anrufen: {PHONE_DISPLAY}</a>
+                      <a href={mailtoFallback()}>Per E-Mail senden</a>
+                    </div>
+                  </div>
+                ) : null}
+
+                <button type="submit" className="button button-dark cf-button" disabled={status === "sending"}>
+                  {status === "sending" ? "Wird gesendet …" : "Anfrage senden"}
+                </button>
+                <p className="cf-hint">Unverbindlich und kostenlos. Bitte keine sensiblen Daten wie Gesundheitsangaben eintragen.</p>
               </div>
-
-              <p id={dsgvoHintId} className="text-[11px] text-brand-textMuted leading-relaxed">
-                Hinweis: Bitte keine sensiblen Daten (z.B. Gesundheitsdaten) über das Formular senden.
-              </p>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="
-                mt-2 inline-flex w-full items-center justify-center
-                rounded-full
-                bg-brand-green text-black
-                px-6 py-3
-                text-sm font-semibold
-                shadow-sm
-                hover:brightness-110
-                transition
-                disabled:opacity-60 disabled:cursor-not-allowed
-                focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-green/30
-              "
-            >
-              {loading ? "Wird gesendet…" : "Nachricht senden"}
-            </button>
-
-            {/* Success / Error (aria-live) */}
-            {sent && (
-              <div
-                ref={successRef}
-                tabIndex={-1}
-                role="status"
-                aria-live="polite"
-                className="rounded-xl border border-brand-green/25 bg-brand-green/10 px-4 py-3"
-              >
-                <p className="text-xs text-brand-text">
-                  <span className="font-semibold">Vielen Dank!</span> Ihre Nachricht wurde erfolgreich
-                  übermittelt. Wir melden uns zeitnah bei Ihnen.
-                </p>
-              </div>
-            )}
-
-            {errorMsg && (
-              <div
-                ref={errorRef}
-                tabIndex={-1}
-                role="alert"
-                aria-live="assertive"
-                className="rounded-xl border border-red-200 bg-red-50 px-4 py-3"
-              >
-                <p className="text-xs text-red-700">{errorMsg}</p>
-              </div>
-            )}
-          </form>
+            </form>
+          )}
         </div>
+
+        {/* ---------------------------------------------------------------- Seitenspalte */}
+        <aside className="cf-aside" aria-label="Direkter Kontakt">
+          <div className="cf-direct">
+            <p className="eyebrow">Lieber direkt?</p>
+            <a className="cf-phone" href={`tel:${BUSINESS.telephone}`}>{PHONE_DISPLAY}</a>
+            <p className="cf-hours">{BUSINESS.openingHours.label}</p>
+            <a className="cf-mail" href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a>
+            <a className="cf-rating" href={BUSINESS.mapsUrl} target="_blank" rel="noopener noreferrer">
+              <span aria-hidden="true">★★★★★</span> {BUSINESS.googleRating.value} bei {BUSINESS.googleRating.count} Google-Bewertungen
+            </a>
+          </div>
+
+          <div className="cf-next">
+            <p className="eyebrow">So geht es weiter</p>
+            <ol>
+              {NEXT_STEPS.map(([n, title, text]) => (
+                <li key={n}><span>{n}</span><div><strong>{title}</strong><p>{text}</p></div></li>
+              ))}
+            </ol>
+          </div>
+
+          <div className="cf-place">
+            <p className="eyebrow">Standort</p>
+            <address>
+              <strong>{BUSINESS.name}</strong><br />
+              Zimmerermeister Dennis Steckel<br />
+              {BUSINESS.address.streetAddress}, {BUSINESS.address.postalCode} {BUSINESS.address.addressLocality}
+            </address>
+            <p className="cf-hint">Für den Kreis Plön, Kiel und Umgebung.</p>
+            <GoogleMapEmbed />
+          </div>
+        </aside>
       </div>
     </section>
   );

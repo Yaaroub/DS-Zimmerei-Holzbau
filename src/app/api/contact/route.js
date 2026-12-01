@@ -1,7 +1,8 @@
 // src/app/api/contact/route.js
 import nodemailer from "nodemailer";
-import fs from "node:fs/promises";
-import path from "node:path";
+import { business, privacy } from "@/lib/business";
+import { buildAutoReply, buildInboxMail } from "./mails";
+import { MAIL_LOGO_PNG_BASE64 } from "./mailLogo";
 
 export const runtime = "nodejs"; // nodemailer braucht die Node-Laufzeit
 export const dynamic = "force-dynamic";
@@ -198,138 +199,33 @@ function createTransporter() {
   });
 }
 
-function escapeHtml(str) {
-  return (str ?? "")
-    .toString()
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#039;");
-}
-
-function row(label, value) {
-  return `<tr><td style="padding:6px 12px 6px 0;vertical-align:top;"><b>${label}</b></td><td style="padding:6px 0;">${value}</td></tr>`;
-}
-
-function buildInboxMail(data, ip, userAgent) {
-  const { name, email, telefon, rueckruf, rueckrufZeit, betreff, leistung, strasse, plz, ort, nachricht } = data;
-
-  const text = [
-    "Neue Kontaktanfrage über ds-zimmerei-holzbau.de",
-    "",
-    `Name: ${name}`,
-    `E-Mail: ${email}`,
-    `Telefon: ${telefon || "-"}`,
-    `Rückruf: ${rueckruf ? "Ja" : "Nein"}`,
-    `Wunschzeit: ${rueckrufZeit || "-"}`,
-    "",
-    `Betreff: ${betreff || "-"}`,
-    `Leistung: ${leistung || "-"}`,
-    "",
-    "Adresse:",
-    `  Straße: ${strasse || "-"}`,
-    `  PLZ/Ort: ${plz || "-"} ${ort || ""}`.trimEnd(),
-    "",
-    "Nachricht:",
-    nachricht,
-    "",
-    "Meta:",
-    `  IP: ${ip}`,
-    `  User-Agent: ${userAgent || "-"}`,
-    `  Zeitpunkt: ${new Date().toISOString()}`,
-  ].join("\n");
-
-  const html = `
-<div style="font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial;line-height:1.5;">
-  <h2 style="margin:0 0 12px;">Neue Kontaktanfrage</h2>
-  <table cellspacing="0" cellpadding="0" style="border-collapse:collapse;">
-    ${row("Name", escapeHtml(name))}
-    ${row("E-Mail", escapeHtml(email))}
-    ${row("Telefon", escapeHtml(telefon || "-"))}
-    ${row("Rückruf", rueckruf ? "Ja" : "Nein")}
-    ${row("Wunschzeit", escapeHtml(rueckrufZeit || "-"))}
-    ${row("Betreff", escapeHtml(betreff || "-"))}
-    ${row("Leistung", escapeHtml(leistung || "-"))}
-    ${row("Adresse", `${escapeHtml(strasse || "-")}<br/>${escapeHtml(plz || "-")} ${escapeHtml(ort || "")}`)}
-  </table>
-  <hr style="margin:16px 0;border:none;border-top:1px solid #e5e7eb;" />
-  <h3 style="margin:0 0 8px;">Nachricht</h3>
-  <pre style="white-space:pre-wrap;margin:0;background:#f9fafb;padding:12px;border-radius:10px;border:1px solid #e5e7eb;font-family:inherit;">${escapeHtml(nachricht)}</pre>
-  <p style="margin:14px 0 0;color:#6b7280;font-size:12px;">IP: ${escapeHtml(ip)} · UA: ${escapeHtml(userAgent || "-")}</p>
-</div>`;
-
-  return { subject: `[DS Zimmerei] ${betreff || "Kontaktanfrage"} — ${name}`, text, html };
-}
-
-/*
- * Eingangsbestätigung: absichtlich ohne Inhalte aus dem Formular (auch ohne Namen).
- * So lässt sich das Formular nicht missbrauchen, um fremden Empfängern
- * selbst formulierte Texte im Namen des Betriebs zu schicken.
- */
-const AUTO_TEXT = `Guten Tag,
-
-vielen Dank für Ihre Anfrage. Wir haben Ihre Nachricht erhalten und melden uns zeitnah persönlich bei Ihnen.
-
-Falls Sie diese Anfrage nicht gesendet haben, können Sie diese E-Mail ignorieren.
-
-Mit freundlichen Grüßen
-DS Zimmerei & Holzbau
-Zimmerermeister Dennis Steckel
-
-Telefon: 0172 975 91 34
-E-Mail: kontakt@ds-zimmerei-holzbau.de
-Web: https://ds-zimmerei-holzbau.de`;
-
-function autoReplyHtml(withLogo) {
-  return `
-<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.6;color:#0f172a;">
-  <p style="margin:0 0 12px;"><strong>Guten Tag,</strong></p>
-  <p style="margin:0 0 10px;">vielen Dank für Ihre Anfrage.</p>
-  <p style="margin:0 0 18px;">Wir haben Ihre Nachricht erhalten und melden uns zeitnah persönlich bei Ihnen.</p>
-  <p style="margin:0 0 18px;">Mit freundlichen Grüßen</p>
-  <div style="height:4px;width:100%;background:#17E800;border-radius:2px 2px 0 0;"></div>
-  <div style="background:#0f172a;color:#e5e7eb;padding:18px 18px 16px;border-radius:0 0 12px 12px;">
-    <p style="margin:0 0 6px;color:#ffffff;"><strong>DS Zimmerei &amp; Holzbau</strong></p>
-    <p style="margin:0 0 10px;color:#cbd5e1;">Zimmerermeister Dennis Steckel</p>
-    <p style="margin:0 0 10px;font-size:13px;color:#cbd5e1;">
-      Telefon: <a href="tel:+491729759134" style="color:#e5e7eb;text-decoration:none;">0172&nbsp;975&nbsp;91&nbsp;34</a><br>
-      E-Mail: <a href="mailto:kontakt@ds-zimmerei-holzbau.de" style="color:#e5e7eb;text-decoration:none;">kontakt@ds-zimmerei-holzbau.de</a><br>
-      Web: <a href="https://ds-zimmerei-holzbau.de" style="color:#e5e7eb;text-decoration:none;">ds-zimmerei-holzbau.de</a>
-    </p>
-    ${withLogo ? '<div style="margin-top:14px;"><img src="cid:dslogo" alt="DS Zimmerei &amp; Holzbau" width="200" style="display:block;border:0;outline:none;" /></div>' : ""}
-  </div>
-  <p style="margin-top:10px;font-size:11px;color:#6b7280;">Falls Sie diese Anfrage nicht gesendet haben, können Sie diese E-Mail ignorieren.</p>
-</div>`;
+// Absender mit Anzeigenamen; ist MAIL_FROM schon im Format "Name <adresse>", bleibt es unverändert.
+function sender(name) {
+  const from = process.env.MAIL_FROM;
+  return from.includes("<") ? from : { name, address: from };
 }
 
 async function sendAutoReply(transporter, email) {
   const flag = (process.env.CONTACT_SEND_AUTOREPLY || "").trim().toLowerCase();
-  if (!["true", "1", "yes", "y", "on"].includes(flag)) return;
+  if (!["true", "1", "yes", "y", "on"].includes(flag)) return false;
 
-  let logo = null;
-  try {
-    // Fester Pfad im Projekt; Nodemailer selbst darf keine Dateien lesen (disableFileAccess).
-    const content = await fs.readFile(path.join(process.cwd(), "public", "ds-logo.png"));
-    logo = { filename: "ds-logo.png", content, cid: "dslogo", contentType: "image/png" };
-  } catch (e) {
-    console.warn("AUTOREPLY_LOGO_MISSING", e?.message || e);
-  }
-
+  const mail = buildAutoReply({ withLogo: true });
   try {
     await transporter.sendMail({
-      from: process.env.MAIL_FROM,
+      from: sender(business.name),
       to: email,
       replyTo: process.env.MAIL_TO,
-      subject: "Vielen Dank für Ihre Anfrage – DS Zimmerei & Holzbau",
-      text: AUTO_TEXT,
-      html: autoReplyHtml(Boolean(logo)),
+      subject: mail.subject,
+      text: mail.text,
+      html: mail.html,
       headers: { "Auto-Submitted": "auto-replied", "X-Auto-Response-Suppress": "All" },
-      attachments: logo ? [logo] : [],
+      attachments: [{ filename: "ds-logo.png", content: Buffer.from(MAIL_LOGO_PNG_BASE64, "base64"), cid: "dslogo", contentType: "image/png" }],
     });
+    return true;
   } catch (e) {
     // Die Anfrage selbst ist angekommen; eine fehlgeschlagene Bestätigung bricht nichts ab.
     console.error("AUTOREPLY_ERROR", e?.code || e?.message || e);
+    return false;
   }
 }
 
@@ -369,11 +265,9 @@ export async function POST(req) {
       email: cleanText(fd.get("email"), 200),
       telefon: cleanText(fd.get("telefon"), 60),
       nachricht: cleanMultiline(fd.get("nachricht"), 6000),
-      betreff: cleanText(fd.get("betreff"), 140),
-      leistung: cleanText(fd.get("leistung"), 80),
-      plz: cleanText(fd.get("plz"), 12),
+      bereich: cleanText(fd.get("bereich"), 80),
+      zeitrahmen: cleanText(fd.get("zeitrahmen"), 80),
       ort: cleanText(fd.get("ort"), 80),
-      strasse: cleanText(fd.get("strasse"), 140),
       rueckruf: (fd.get("rueckruf") || "").toString() === "ja",
       rueckrufZeit: cleanText(fd.get("rueckrufZeit"), 140),
       dsgvo: (fd.get("dsgvo") || "").toString() === "ja",
@@ -387,11 +281,11 @@ export async function POST(req) {
 
     const attachments = await readAttachments(fd);
     const userAgent = cleanText(req.headers.get("user-agent"), 300);
-    const mail = buildInboxMail(data, ip, userAgent);
+    const mail = buildInboxMail(data, { ip, userAgent, date: new Date(), retentionMonths: privacy.inquiryRetentionMonths });
 
     const transporter = createTransporter();
     await transporter.sendMail({
-      from: process.env.MAIL_FROM,
+      from: sender("Website-Anfrage"),
       to: process.env.MAIL_TO,
       replyTo: data.email,
       subject: mail.subject,
@@ -400,9 +294,9 @@ export async function POST(req) {
       attachments,
     });
 
-    await sendAutoReply(transporter, data.email);
+    const autoReply = await sendAutoReply(transporter, data.email);
 
-    return Response.json({ ok: true }, { status: 200 });
+    return Response.json({ ok: true, autoReply }, { status: 200 });
   } catch (err) {
     const status = err instanceof HttpError ? err.status : 500;
     if (status >= 500) {

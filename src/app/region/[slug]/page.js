@@ -75,7 +75,7 @@ export default async function PlacePage({ params }) {
             <div><dt>Entfernung</dt><dd>{place.distance} Luftlinie bis {place.name}</dd></div>
             <div><dt>Telefon</dt><dd><a href={`tel:${business.telephone}`}>0172 975 91 34</a></dd></div>
           </dl>
-          <Link href="/kontakt" className="text-link">Besichtigung in {place.name} anfragen</Link>
+          <Link href={`/kontakt?ort=${encodeURIComponent(place.name)}`} className="text-link">Besichtigung in {place.name} anfragen</Link>
         </aside>
       </div>
     </section>
@@ -88,6 +88,6 @@ export default async function PlacePage({ params }) {
 
     <section className="section-pad section-cream"><div className="page-wrap project-service-links"><div><p className="eyebrow">Weitere Orte</p><h2>Auch in<br /><em>Ihrer Nähe.</em></h2></div><div>{others.map((item) => <Link key={item.slug} href={`/region/${item.slug}`}><span>Zimmerei in {item.name}</span></Link>)}<Link href="/region"><span>Karte mit allen Projekten</span></Link></div></div></section>
 
-    <section className="final-cta"><div className="page-wrap"><p className="eyebrow">Ihr Vorhaben in {place.name}</p><h2>Lassen Sie uns<br /><em>darüber sprechen.</em></h2><p>Beschreiben Sie uns kurz Ihr Gebäude und was Sie vorhaben. Wir melden uns persönlich bei Ihnen.</p><Link href="/kontakt" className="button button-light">Projekt besprechen</Link></div></section>
+    <section className="final-cta"><div className="page-wrap"><p className="eyebrow">Ihr Vorhaben in {place.name}</p><h2>Lassen Sie uns<br /><em>darüber sprechen.</em></h2><p>Beschreiben Sie uns kurz Ihr Gebäude und was Sie vorhaben. Wir melden uns persönlich bei Ihnen.</p><Link href={`/kontakt?ort=${encodeURIComponent(place.name)}`} className="button button-light">Projekt besprechen</Link></div></section>
   </main>;
 }
