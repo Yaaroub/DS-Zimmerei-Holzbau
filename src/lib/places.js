@@ -78,6 +78,66 @@ export const places = [
       ["Betreuen Sie auch Nachbarorte von Molfsee?", "Ja, zum Beispiel Flintbek, Melsdorf, Mielkendorf, Rumohr und das Kieler Umland."],
     ],
   },
+  {
+    slug: "eutin",
+    name: "Eutin",
+    coords: [54.1378, 10.6182],
+    distance: "rund 11 km",
+    regionalReferences: true,
+    seoTitle: "Zimmerei Eutin & Ostholstein – Dach, Gauben, Holzbau",
+    metaDescription: "Zimmerei für Eutin, Malente und ganz Ostholstein: Dachsanierung, Gauben, Dachstuhl, Holzfassade und Carport – Meisterbetrieb aus dem nahen Grebin.",
+    lead: "Eutin, Malente und Bosau liegen nur wenige Kilometer von unserem Betrieb in Grebin entfernt. Für Bauherren in Eutin und im ganzen Kreis Ostholstein übernehmen wir Dachsanierungen, Gauben, Dachstühle, Holzfassaden und Holzbau.",
+    text: [
+      "Rund um die Seen der Holsteinischen Schweiz – in Eutin, Malente, Bosau oder Süsel – stehen viele Einfamilienhäuser, ältere Siedlungshäuser und Ferienhäuser. Gerade bei Häusern aus den 1950er- bis 1980er-Jahren lohnt sich eine energetische Dachsanierung mit Holzfaserdämmung, oft zusammen mit einer neuen Gaube für mehr Platz im Dachgeschoss.",
+      "In Bosau, gleich nebenan, haben wir ein Einfamilienhaus mit Garage in Holzrahmenbauweise errichtet – mit Fassade aus kanadischer Lärche. Auch an der Ostseeküste, etwa in Timmendorfer Strand, Scharbeutz oder Neustadt, sind Holzfassaden, Balkone und Carports stark der Witterung ausgesetzt. Wir achten deshalb auf konstruktiven Holzschutz und dauerhafte Holzarten.",
+    ],
+    services: ["dachsanierung", "dachstuehle-gauben", "holzrahmenbau", "holzfassaden"],
+    projects: ["holzbau-neubau", "fassadensanierung-ploen", "aussentreppe-balkon-douglasie"],
+    faq: [
+      ["Wie schnell sind Sie in Eutin vor Ort?", "Unser Betrieb in Grebin liegt rund 11 km Luftlinie von Eutin entfernt. Für eine Besichtigung sind wir schnell bei Ihnen – den Termin stimmen wir persönlich ab."],
+      ["Arbeiten Sie im ganzen Kreis Ostholstein?", "Ja, zum Beispiel in Malente, Bosau, Süsel, Bad Schwartau, Timmendorfer Strand, Scharbeutz, Neustadt in Holstein, Oldenburg in Holstein und auf Fehmarn."],
+    ],
+  },
+  {
+    slug: "luebeck",
+    name: "Lübeck",
+    coords: [53.8655, 10.6866],
+    distance: "rund 40 km",
+    regionalReferences: true,
+    seoTitle: "Zimmerei Lübeck – Dachsanierung, Gauben & Holzbau",
+    metaDescription: "Zimmerei für Lübeck und Umland: Dachsanierung mit Dämmung, Gauben, Dachstuhl, Holzfassade und Carport – vom Zimmerermeister aus Grebin bei Plön.",
+    lead: "Für Bauherren in Lübeck und im Lübecker Umland übernehmen wir Dachsanierungen, Gauben, Dachstühle, Holzfassaden und Holzbauten. Von unserem Betrieb in Grebin ist die Hansestadt gut erreichbar.",
+    text: [
+      "In Lübeck und den Nachbarorten wie Bad Schwartau, Stockelsdorf oder Ratekau stehen viele Einfamilien- und Doppelhäuser aus den 1950er- bis 1980er-Jahren. Bei diesen Gebäuden ist das Dach häufig der größte Schwachpunkt: alte Eindeckung, wenig oder gar keine Dämmung, enge Dachgeschosse. Eine energetische Dachsanierung mit Holzfaserdämmung, oft kombiniert mit einer neuen Gaube, macht aus dem Dachboden wieder vollwertigen Wohnraum.",
+      "Für Arbeiten an denkmalgeschützten Gebäuden, etwa in der Lübecker Altstadt, ist in der Regel eine Abstimmung mit der Denkmalpflege nötig. Das klären wir vor Beginn gemeinsam mit Ihnen. Bei größeren Vorhaben wie Dachsanierung, Dachstuhl oder Holzbau spielt die Anfahrt aus Grebin kaum eine Rolle – entscheidend ist ein fester Ansprechpartner vom ersten Termin bis zur Abnahme.",
+    ],
+    services: ["dachsanierung", "dachstuehle-gauben", "holzfassaden", "carports-terrassen"],
+    projects: ["dachsanierung-gauben-molfsee", "dachsanierung-preetz", "holzbau-neubau"],
+    faq: [
+      ["Arbeiten Sie wirklich in Lübeck?", "Ja. Unser Einsatzgebiet reicht von Grebin aus bis nach Lübeck und ins Lübecker Umland, etwa Bad Schwartau, Stockelsdorf oder Ratekau. Bei kleineren Reparaturen sprechen wir vorab ab, ob sich die Anfahrt für Sie lohnt."],
+      ["Übernehmen Sie auch Arbeiten an Altbauten?", "Ja, Sanierungen im Bestand gehören zu unseren Schwerpunkten. Bei denkmalgeschützten Gebäuden stimmen wir die Ausführung vorher mit der Denkmalpflege ab."],
+    ],
+  },
+  {
+    slug: "rendsburg",
+    name: "Rendsburg",
+    coords: [54.304, 9.664],
+    distance: "rund 55 km",
+    regionalReferences: true,
+    seoTitle: "Zimmerei Rendsburg – Dachsanierung, Gauben & Holzbau",
+    metaDescription: "Zimmerei für Rendsburg und Umgebung: Dachsanierung, Gauben, Dachstuhl, Holzrahmenbau und Holzfassade – Meisterbetrieb aus Grebin bei Plön.",
+    lead: "Auch in Rendsburg und im Kreis Rendsburg-Eckernförde sind wir für Sie im Einsatz: mit Dachsanierungen, Gauben, Dachstühlen, Holzrahmenbau und Holzfassaden.",
+    text: [
+      "Rund um Rendsburg – in Büdelsdorf, Westerrönfeld, Osterrönfeld oder Fockbek – prägen Einfamilienhäuser und ältere Siedlungshäuser das Bild. Viele davon stehen vor einer Erneuerung von Dach oder Fassade. Wir sanieren Dächer energetisch mit Holzfaserdämmung, bauen Gauben ein oder vergrößern sie und verkleiden Giebel und Fassaden mit Holz.",
+      "Für Anbauten und Erweiterungen bietet sich der Holzrahmenbau an: Die Bauteile lassen sich gut vorbereiten, die Bauzeit vor Ort bleibt kurz. Größere Vorhaben planen wir so, dass Gerüst, Dämmung und Eindeckung nur einmal ausgeführt werden – das spart Zeit und Kosten.",
+    ],
+    services: ["dachsanierung", "dachstuehle-gauben", "holzrahmenbau", "holzfassaden"],
+    projects: ["energetische-dachsanierung-molfsee", "holzbau-neubau", "fassadensanierung-ploen"],
+    faq: [
+      ["Kommen Sie für ein Projekt bis nach Rendsburg?", "Ja. Bei Vorhaben wie Dachsanierung, Gauben, Holzrahmenbau oder Fassade arbeiten wir auch in Rendsburg und Umgebung. Bei kleinen Reparaturen klären wir vorab, ob sich die Anfahrt für Sie lohnt."],
+      ["Welche Orte rund um Rendsburg betreuen Sie?", "Unter anderem Büdelsdorf, Westerrönfeld, Osterrönfeld, Fockbek und Nortorf sowie Orte entlang der Strecke nach Kiel und Neumünster."],
+    ],
+  },
 ];
 
 export const getPlace = (slug) => places.find((place) => place.slug === slug);

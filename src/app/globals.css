@@ -950,3 +950,14 @@ html,body { overflow-x:clip; }
 .cf-map-actions a { color:var(--forest); font-weight:700; text-decoration:underline; text-underline-offset:3px; }
 @media (max-width:900px) { .cf-grid { grid-template-columns:1fr; } .cf-aside { position:static; } }
 @media (max-width:560px) { .cf-row { grid-template-columns:1fr; } .cf-chips button { padding:9px 12px; } .cf-aside>div { padding:20px; } .cf-indent { margin-left:0; } }
+
+/* Einsatzgebiet-Liste auf /region */
+.region-area .section-head { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:clamp(24px,5vw,80px); align-items:end; }
+.region-area .section-head>p { color:var(--muted); line-height:1.75; }
+.region-area-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0 40px; margin-top:clamp(36px,5vw,60px); border-top:1px solid var(--line); }
+.region-area-grid>div { padding:22px 0; border-bottom:1px solid var(--line); }
+.region-area-grid h3 { font-size:.78rem; font-weight:750; letter-spacing:.16em; text-transform:uppercase; color:#547d4a; margin-bottom:10px; }
+.region-area-grid p { color:var(--ink); font-size:.92rem; line-height:1.75; }
+@media (max-width:900px) { .region-area .section-head,.region-area-grid { grid-template-columns:1fr; } }
+
+.region-area-sub { margin-top:clamp(60px,8vw,110px); }

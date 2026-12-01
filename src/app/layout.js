@@ -10,17 +10,18 @@ import CookieBanner from "@/components/cookies/CookieBanner";
 import SiteMotion from "@/components/SiteMotion";
 import { business, siteUrl, socialProfiles } from "@/lib/business";
 import { services } from "@/lib/siteContent";
-import { serviceArea } from "@/lib/serviceMeta";
+import { allOstholsteinPlaces, allPloenPlaces, districts, furtherArea, serviceKeywords, shortName } from "@/lib/serviceArea";
 
 const siteName = business.name;
 
 const description =
   "Zimmerei-Meisterbetrieb aus Grebin bei Plön: Dachsanierung mit Dämmung, Gauben, Dachstuhl, Holzrahmenbau, Holzfassade und Carport – für Plön, Preetz, Kiel und Umgebung.";
 
+// Ortsbezogene Suchbegriffe (Leistung + Ort) und allgemeine Leistungsbegriffe.
 const keywords = [
-  "Zimmerei Plön", "Zimmerei Grebin", "Zimmerei Kreis Plön", "Zimmerei Preetz", "Zimmerei Kiel", "Zimmermann Plön",
-  "Zimmerermeister", "Holzbau Plön", "Dachsanierung", "energetische Dachsanierung", "Dachdämmung", "Aufsparrendämmung",
-  "Gaube", "Dachstuhl", "Holzrahmenbau", "Holzfassade", "Carport Holz", "Terrassenüberdachung", "Dachausbau", "Schleswig-Holstein",
+  ...["Zimmerei", "Zimmermann", "Dachsanierung", "Holzbau"].flatMap((term) => ["Plön", "Kreis Plön", "Preetz", "Eutin", "Ostholstein", "Kiel", "Lübeck", "Rendsburg"].map((place) => `${term} ${place}`)),
+  "Zimmerei Grebin", "Zimmerei Schleswig-Holstein", "Gaube Plön", "Dachstuhl Kiel", "Carport Holz Plön",
+  ...serviceKeywords,
 ];
 
 export const metadata = {
@@ -144,10 +145,10 @@ const businessSchema = {
     opens: business.openingHours.opens,
     closes: business.openingHours.closes,
   }],
+  // Alle Gemeinden der Kreise Plön (85) und Ostholstein (36) plus Städte im weiteren Umkreis.
   areaServed: [
-    ...serviceArea.map((name) => ({ "@type": "City", name })),
-    { "@type": "AdministrativeArea", name: "Kreis Plön" },
-    { "@type": "AdministrativeArea", name: "Schleswig-Holstein" },
+    ...[...new Set([...allPloenPlaces.map(shortName), ...allOstholsteinPlaces, ...furtherArea])].map((name) => ({ "@type": "City", name })),
+    ...districts.map((name) => ({ "@type": "AdministrativeArea", name })),
   ],
   founder: { "@type": "Person", name: "Dennis Steckel", jobTitle: "Zimmerermeister" },
   knowsAbout: ["Zimmerei", "Dachsanierung", "Energetische Dachsanierung", "Holzweichfaserdämmung", "Dachstuhl", "Gauben", "Holzrahmenbau", "Holzfassaden", "Carports", "Außentreppen", "Innenausbau"],

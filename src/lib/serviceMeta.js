@@ -13,4 +13,4 @@ export const serviceMeta = {
 };
 
 // Orte, in denen der Betrieb arbeitet (Projekte + direkte Umgebung von Grebin)
-export const serviceArea = ["Grebin", "Plön", "Preetz", "Kiel", "Molfsee", "Bosau", "Stocksee", "Eutin", "Malente", "Lütjenburg"];
+export const serviceArea = ["Grebin", "Plön", "Preetz", "Kiel", "Lübeck", "Rendsburg", "Neumünster", "Molfsee", "Bosau", "Stocksee", "Eutin", "Malente", "Lütjenburg", "Schwentinental", "Schönberg", "Laboe", "Heikendorf"];

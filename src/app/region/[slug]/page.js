@@ -80,7 +80,7 @@ export default async function PlacePage({ params }) {
       </div>
     </section>
 
-    {placeProjects.length > 0 && <section className="section-pad section-white"><div className="page-wrap"><div className="section-head"><div><p className="eyebrow">Referenzen</p><h2>Projekte in und<br /><em>um {place.name}.</em></h2></div><p>Echte, dokumentierte Arbeiten aus der Region – mit Fotos und Beschreibung der Ausführung.</p></div><div className="project-grid">{placeProjects.map((project) => <ProjectCard key={project.slug} project={project} />)}</div></div></section>}
+    {placeProjects.length > 0 && <section className="section-pad section-white"><div className="page-wrap"><div className="section-head"><div><p className="eyebrow">Referenzen</p>{place.regionalReferences ? <h2>Referenzen<br /><em>aus der Region.</em></h2> : <h2>Projekte in und<br /><em>um {place.name}.</em></h2>}</div><p>{place.regionalReferences ? "Dokumentierte Arbeiten aus dem Kreis Plön und dem Kieler Umland – so arbeiten wir auch bei Ihnen." : "Echte, dokumentierte Arbeiten aus der Region – mit Fotos und Beschreibung der Ausführung."}</p></div><div className="project-grid">{placeProjects.map((project) => <ProjectCard key={project.slug} project={project} />)}</div></div></section>}
 
     <section className="section-pad section-cream"><div className="page-wrap"><div className="section-head"><div><p className="eyebrow">Leistungen</p><h2>Was wir in {place.name}<br /><em>für Sie bauen.</em></h2></div><Link href="/leistungen" className="text-link">Alle Leistungen</Link></div><div className="services-grid">{placeServices.map((service) => <ServiceTile key={service.slug} service={service} />)}</div></div></section>
 

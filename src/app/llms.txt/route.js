@@ -2,6 +2,7 @@ import { business, siteUrl } from "@/lib/business";
 import { projects, services } from "@/lib/siteContent";
 import { serviceArea, serviceMeta } from "@/lib/serviceMeta";
 import { places } from "@/lib/places";
+import { furtherArea, kreisOstholstein, kreisPloen } from "@/lib/serviceArea";
 
 export const dynamic = "force-static";
 
@@ -29,6 +30,13 @@ export function GET() {
     "",
     "## Einsatzorte",
     ...places.map((place) => `- [Zimmerei in ${place.name}](${siteUrl}/region/${place.slug}): ${place.lead}`),
+    "",
+    "## Einsatzgebiet im Detail",
+    "Gesamter Kreis Plön (alle 85 Gemeinden):",
+    ...kreisPloen.map(({ group, places: list }) => `- ${group}: ${list.join(", ")}`),
+    "Gesamter Kreis Ostholstein (alle 36 Gemeinden):",
+    ...kreisOstholstein.map(({ group, places: list }) => `- ${group}: ${list.join(", ")}`),
+    `Außerdem: ${furtherArea.join(", ")} und weitere Orte in Schleswig-Holstein nach Absprache.`,
     "",
     "## Weitere Seiten",
     `- [Über uns](${siteUrl}/ueber-uns)`,
