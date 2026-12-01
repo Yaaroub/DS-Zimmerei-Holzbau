@@ -55,7 +55,7 @@ export default function ImpressumSection() {
             </p>
 
             <h1 className="text-3xl md:text-4xl font-semibold tracking-tight text-gray-900">
-              Angaben gemäß § 5 TMG
+              Angaben gemäß § 5 DDG
               <span className="text-gray-500">
                 {" "}
                 – DS Zimmerei &amp; Holzbau
@@ -106,10 +106,22 @@ export default function ImpressumSection() {
               </Card>
 
               <Card title="Handwerksbetrieb">
-                Eingetragen in die Handwerksrolle der zuständigen
-                Handwerkskammer.
+                {/* Kammer von Dennis bestätigen lassen (Eintrag in der Handwerksrolle). */}
+                Eingetragen in die Handwerksrolle der{" "}
+                <span className="font-semibold text-gray-900">Handwerkskammer Lübeck</span>,
+                Breite Straße 10/12, 23552 Lübeck
                 <br />
-                Berufsbezeichnung: Zimmerermeister (verliehen in Deutschland)
+                Berufsbezeichnung: Zimmerermeister (verliehen in der Bundesrepublik Deutschland)
+                <br />
+                Berufsrechtliche Regelung: Handwerksordnung (HwO), einsehbar unter{" "}
+                <a
+                  href="https://www.gesetze-im-internet.de/hwo/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline underline-offset-4 hover:text-black"
+                >
+                  gesetze-im-internet.de/hwo
+                </a>
               </Card>
 
               <Card title="Umsatzsteuer">
@@ -136,7 +148,7 @@ export default function ImpressumSection() {
               <div className="flex items-start gap-3">
                 <div>
                   <p className="text-[11px] uppercase tracking-[0.22em] text-gray-500">
-                    Verantwortlich i. S. d. § 55 Abs. 2 RStV / MStV
+                    Verantwortlich i. S. d. § 18 Abs. 2 MStV
                   </p>
                   <p className="mt-1 text-lg md:text-xl font-semibold text-gray-900">
                     Zimmerermeister Dennis Steckel
@@ -153,9 +165,9 @@ export default function ImpressumSection() {
                     Haftung für Inhalte
                   </h3>
                   <p className="mt-2 leading-relaxed">
-                    Als Diensteanbieter sind wir gemäß § 7 Abs. 1 TMG für eigene
+                    Als Diensteanbieter sind wir gemäß § 7 Abs. 1 DDG für eigene
                     Inhalte nach den allgemeinen Gesetzen verantwortlich. Nach
-                    §§ 8 bis 10 TMG sind wir jedoch nicht verpflichtet,
+                    §§ 8 bis 10 DDG sind wir jedoch nicht verpflichtet,
                     übermittelte oder gespeicherte fremde Informationen zu
                     überwachen oder nach Umständen zu forschen, die auf eine
                     rechtswidrige Tätigkeit hinweisen.

@@ -81,11 +81,12 @@ export default function KontaktSection() {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [wantCallback, setWantCallback] = useState(false);
-  // Zeitpunkt, ab dem das Formular sichtbar ist (Spamschutz: Bots senden sofort ab).
-  const [formStartedAt, setFormStartedAt] = useState(0);
+  // Spamschutz: Bots senden sofort ab. Gemessen wird nur die Dauer seit dem Laden –
+  // mit der monotonen Browser-Uhr, damit eine falsch gestellte Geräteuhr keine Rolle spielt.
+  const formStartedAt = useRef(0);
 
   useEffect(() => {
-    setFormStartedAt(Date.now());
+    formStartedAt.current = performance.now();
   }, []);
 
   const successRef = useRef(null);
@@ -126,7 +127,7 @@ export default function KontaktSection() {
     }
 
     if (!payload.dsgvo) {
-      return "Bitte stimmen Sie der Datenverarbeitung zu (DSGVO).";
+      return "Bitte bestätigen Sie, dass Sie die Datenschutzerklärung zur Kenntnis genommen haben.";
     }
 
     // Honeypot
@@ -174,6 +175,9 @@ export default function KontaktSection() {
 
       const err = validate(payload);
       if (err) throw new Error(err);
+
+      const elapsed = formStartedAt.current ? Math.round(performance.now() - formStartedAt.current) : 0;
+      formData.set("formElapsedMs", String(elapsed));
 
       const res = await fetch("/api/contact", {
         method: "POST",
@@ -420,7 +424,6 @@ export default function KontaktSection() {
                 <input name="website" type="text" tabIndex={-1} autoComplete="off" />
               </label>
             </div>
-            <input type="hidden" name="formStartedAt" value={formStartedAt} />
 
             {/* Betreff + Leistung */}
             <div className="grid md:grid-cols-2 gap-4">
@@ -718,15 +721,14 @@ export default function KontaktSection() {
                   aria-describedby={dsgvoHintId}
                 />
                 <label htmlFor="dsgvo" className="text-xs text-brand-textMuted">
-                  Ich stimme zu, dass meine Angaben zur Bearbeitung meiner Anfrage verarbeitet werden.
-                  Weitere Infos in der{" "}
+                  Ich habe die{" "}
                   <a
-                    href="/datenschutz"
+                    href="/datenschutz#kontakt"
                     className="underline underline-offset-4 hover:text-brand-text"
                   >
                     Datenschutzerklärung
-                  </a>
-                  .
+                  </a>{" "}
+                  zur Kenntnis genommen. Meine Angaben werden nur zur Bearbeitung meiner Anfrage verwendet.
                 </label>
               </div>
 

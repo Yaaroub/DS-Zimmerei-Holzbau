@@ -357,9 +357,10 @@ export async function POST(req) {
 
     // Spamschutz ohne Cookies und ohne Drittanbieter:
     // 1. verstecktes Feld, das nur Bots ausfüllen; 2. Mindestzeit zum Ausfüllen.
+    // Die Dauer misst der Browser selbst (unabhängig von der Geräteuhr).
     // Bots bekommen eine Erfolgsmeldung, damit sie nicht weiter probieren.
-    const startedAt = Number(fd.get("formStartedAt") || 0);
-    if (cleanText(fd.get("website"), 200) || !startedAt || Date.now() - startedAt < MIN_FILL_MS) {
+    const elapsedMs = Number(fd.get("formElapsedMs"));
+    if (cleanText(fd.get("website"), 200) || !Number.isFinite(elapsedMs) || elapsedMs < MIN_FILL_MS) {
       return Response.json({ ok: true }, { status: 200 });
     }
 
@@ -381,7 +382,7 @@ export async function POST(req) {
     if (!data.name) throw new HttpError(400, "Bitte geben Sie Ihren Namen an.");
     if (!data.email || !isValidEmail(data.email)) throw new HttpError(400, "Bitte geben Sie eine gültige E-Mail-Adresse an.");
     if (!data.nachricht) throw new HttpError(400, "Bitte beschreiben Sie Ihr Vorhaben / Projekt.");
-    if (!data.dsgvo) throw new HttpError(400, "Bitte stimmen Sie der Datenverarbeitung zu (DSGVO).");
+    if (!data.dsgvo) throw new HttpError(400, "Bitte bestätigen Sie, dass Sie die Datenschutzerklärung zur Kenntnis genommen haben.");
     if (data.rueckruf && !data.telefon) throw new HttpError(400, "Für einen Rückruf benötigen wir Ihre Telefonnummer.");
 
     const attachments = await readAttachments(fd);

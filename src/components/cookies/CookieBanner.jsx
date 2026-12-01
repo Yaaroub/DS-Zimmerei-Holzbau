@@ -52,7 +52,7 @@ export default function CookieBanner() {
                 <button
                   type="button"
                   onClick={acceptAll}
-                  className="rounded-xl bg-white px-4 py-2 text-xs font-semibold text-black hover:opacity-90"
+                  className="rounded-xl border border-white/15 px-4 py-2 text-xs font-semibold hover:bg-white/10"
                 >
                   Alle akzeptieren
                 </button>
@@ -154,7 +154,7 @@ function CookieInfoModal({ onClose }) {
               acceptAll();
               onClose();
             }}
-            className="rounded-xl bg-white px-4 py-2 text-xs font-semibold text-black hover:opacity-90"
+            className="rounded-xl border border-white/15 px-4 py-2 text-xs font-semibold hover:bg-white/10"
           >
             Alle akzeptieren
           </button>
