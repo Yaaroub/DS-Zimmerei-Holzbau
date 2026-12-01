@@ -89,9 +89,12 @@ export const metadata = {
   },
 
   icons: {
+    // Vereinfachtes Zeichen (Dach + „DS“), damit es auch im kleinen Google-Kreis lesbar bleibt.
     icon: [
-      { url: "/favicon.ico", sizes: "96x96", type: "image/x-icon" },
+      { url: "/favicon.ico", sizes: "16x16 32x32 48x48", type: "image/x-icon" },
+      { url: "/favicon-48.png", sizes: "48x48", type: "image/png" },
       { url: "/favicon-96.png", sizes: "96x96", type: "image/png" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
     ],
     apple: [
       {
